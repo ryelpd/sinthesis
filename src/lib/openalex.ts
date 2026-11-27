@@ -8,6 +8,7 @@ export type OAWork = {
   title: string;
   authors: string;
   year: number | null;
+  date: string | null; // publication date, YYYY-MM-DD
   venue: string | null;
   doi: string | null;
   citedBy: number;
@@ -104,6 +105,7 @@ export function workToOA(w: any): OAWork {
     title: csl.title as string,
     authors: names,
     year: w.publication_year ?? null,
+    date: w.publication_date ?? null,
     venue,
     doi,
     citedBy: w.cited_by_count ?? 0,
@@ -119,7 +121,7 @@ export function workToOA(w: any): OAWork {
 }
 
 const SELECT =
-  "id,display_name,doi,publication_year,authorships,primary_location,best_oa_location,locations,ids,open_access,cited_by_count,abstract_inverted_index,type,biblio";
+  "id,display_name,doi,publication_year,publication_date,authorships,primary_location,best_oa_location,locations,ids,open_access,cited_by_count,abstract_inverted_index,type,biblio";
 
 export async function searchWorks(
   q: string,
@@ -135,6 +137,31 @@ export async function searchWorks(
     select: SELECT,
   });
   if (filters.length) params.set("filter", filters.join(","));
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const data = await get<{ meta: { count: number }; results: any[] }>(`${BASE}/works?${params}`);
+  return { total: data.meta.count, results: data.results.map(workToOA) };
+}
+
+/**
+ * Newest Open Access journal articles (with abstracts), optionally narrowed by a topic
+ * keyword and to works with an author at an Indonesian institution.
+ */
+export async function latestOaWorks(
+  opts: { topic?: string; indonesia?: boolean; page?: number; perPage?: number; days?: number } = {},
+): Promise<{ total: number; results: OAWork[] }> {
+  const day = (d: Date) => d.toISOString().slice(0, 10);
+  const today = new Date();
+  const from = new Date(today.getTime() - (opts.days ?? 60) * 86400000);
+  const filters = ["is_oa:true", "has_abstract:true", "type:article", `from_publication_date:${day(from)}`, `to_publication_date:${day(today)}`];
+  if (opts.indonesia) filters.push("authorships.institutions.country_code:ID");
+  const params = new URLSearchParams({
+    filter: filters.join(","),
+    sort: "publication_date:desc",
+    per_page: String(opts.perPage ?? 12),
+    page: String(opts.page ?? 1),
+    select: SELECT,
+  });
+  if (opts.topic) params.set("search", opts.topic);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const data = await get<{ meta: { count: number }; results: any[] }>(`${BASE}/works?${params}`);
   return { total: data.meta.count, results: data.results.map(workToOA) };

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { Inter, Source_Serif_4 } from "next/font/google";
+import { Inter, JetBrains_Mono, Source_Serif_4 } from "next/font/google";
 import "./globals.css";
 import { MotionProvider } from "@/components/motion";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const serif = Source_Serif_4({ variable: "--font-serif", subsets: ["latin"] });
+const mono = JetBrains_Mono({ variable: "--font-jbmono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Sinthesis — Penulisan Skripsi & Tesis Berbasis Sumber",
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="id">
-      <body className={`${inter.variable} ${serif.variable} antialiased`}>
+      <body className={`${inter.variable} ${serif.variable} ${mono.variable} antialiased`}>
         <MotionProvider>{children}</MotionProvider>
       </body>
     </html>

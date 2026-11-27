@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookMarked, FileCheck2, FileText, Languages, PenLine } from "lucide-react";
+import { BookMarked, FileCheck2, FileText, Languages, Newspaper, PenLine } from "lucide-react";
 import { motion, spring } from "@/components/motion";
 
 const NAV = [
   { href: "/", label: "Dokumen", icon: FileText },
   { href: "/pustaka", label: "Pustaka", icon: BookMarked },
   { href: "/cek", label: "Cek Kemiripan", icon: FileCheck2 },
+  { href: "/jurnal", label: "Jurnal", icon: Newspaper },
   { href: "/terjemah", label: "Terjemah", icon: Languages },
 ];
 
