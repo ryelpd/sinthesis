@@ -39,3 +39,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Sinthesis local data (database, uploaded PDFs, CSL cache)
+/data
+!.env.example
+
+# Copied from pdfjs-dist on npm install (postinstall)
+/public/pdf.worker.min.mjs
