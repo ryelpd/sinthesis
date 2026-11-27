@@ -38,16 +38,24 @@ const CAT: Record<string, { label: string; cls: string }> = {
   sudah_dikutip: { label: "Sudah dikutip", cls: "bg-accent-soft text-accent" },
 };
 
+/** aiChecked is false when the AI review failed, so uncited claims were not looked for. */
+export type CheckSummary = { score: number; flagged: number; uncited: number; aiChecked: boolean };
+
 export default function PlagiarismPanel({
   getText,
   onReplace,
   onFindSources,
   standalone,
+  docText,
+  onResult,
 }: {
   getText?: (scope: "doc" | "section") => string;
   onReplace?: (oldText: string, newText: string) => boolean;
   onFindSources?: (text: string) => void;
   standalone?: boolean;
+  /** Standalone mode: check this saved document's text instead of pasted text. */
+  docText?: string;
+  onResult?: (summary: CheckSummary) => void;
 }) {
   const [pasted, setPasted] = useState("");
   const [online, setOnline] = useState(true);
@@ -62,7 +70,9 @@ export default function PlagiarismPanel({
     setRes(null);
     setReplaced({});
     try {
-      setRes(await api<Result>("/api/plagiarism", { json: { text, online, ai: true } }));
+      const r = await api<Result>("/api/plagiarism", { json: { text, online, ai: true } });
+      setRes(r);
+      onResult?.({ score: r.score, flagged: r.stats.flagged, uncited: r.stats.uncited, aiChecked: !r.aiError });
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -78,15 +88,27 @@ export default function PlagiarismPanel({
   return (
     <div className="flex h-full flex-col">
       <div className="space-y-2 border-b border-border p-3">
-        {standalone ? (
+        {standalone && docText === undefined && (
           <textarea className="input h-48 font-serif" placeholder="Tempel teks yang ingin diperiksa…" value={pasted} onChange={(e) => setPasted(e.target.value)} />
-        ) : null}
+        )}
+        {standalone && docText !== undefined && (
+          <div className="max-h-48 overflow-auto whitespace-pre-line rounded-lg border border-border bg-surface-2 p-3 font-serif text-sm leading-relaxed text-text-2">
+            {docText.trim() || <span className="text-muted">Dokumen ini masih kosong.</span>}
+          </div>
+        )}
         <label className="flex items-center gap-2 text-xs text-muted">
           <input type="checkbox" checked={online} onChange={(e) => setOnline(e.target.checked)} /> Bandingkan juga dengan indeks ilmiah daring (judul & abstrak 250 juta+
           karya)
         </label>
         <div className="flex flex-wrap gap-1.5">
-          {standalone ? (
+          {standalone && docText !== undefined ? (
+            <>
+              <button className="btn-primary" disabled={loading || docText.trim().length < 40} onClick={() => run(docText)}>
+                <FileSearch className="size-4" /> Periksa dokumen
+              </button>
+              {docText.trim().length < 40 && <span className="self-center text-xs text-muted">Tulis minimal satu paragraf sebelum diperiksa.</span>}
+            </>
+          ) : standalone ? (
             <button className="btn-primary" disabled={loading || pasted.trim().length < 40} onClick={() => run(pasted)}>
               <FileSearch className="size-4" /> Periksa teks
             </button>

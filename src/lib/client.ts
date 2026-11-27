@@ -60,3 +60,24 @@ export function segmentsText(segs: Segment[]): string {
 export function openSource(detail: { paperId: string; chunkId?: string; citedText?: string }) {
   window.dispatchEvent(new CustomEvent("sinthesis:open-source", { detail }));
 }
+
+type PMJson = { type?: string; text?: string; attrs?: Record<string, unknown>; content?: PMJson[] };
+
+/** Plain text of a saved TipTap document: blocks separated by blank lines, citations as their labels. */
+export function docToText(content: unknown): string {
+  const blocks: string[] = [];
+  const inline = (n: PMJson): string => {
+    if (n.type === "text") return n.text ?? "";
+    if (n.type === "citation") return String(n.attrs?.label ?? "");
+    if (n.type === "hardBreak") return "\n";
+    return (n.content ?? []).map(inline).join("");
+  };
+  const walk = (n: PMJson) => {
+    if (n.type === "paragraph" || n.type === "heading") {
+      const t = inline(n).trim();
+      if (t) blocks.push(t);
+    } else (n.content ?? []).forEach(walk);
+  };
+  walk((content ?? {}) as PMJson);
+  return blocks.join("\n\n");
+}
