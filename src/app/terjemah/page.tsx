@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeftRight, BookA, Check, Copy, FileUp, Loader2, Plus, Trash2, X } from "lucide-react";
-import AppHeader from "@/components/AppHeader";
 import { api } from "@/lib/client";
 import { LANGS } from "@/lib/langs";
 import { AnimatePresence, FadeIn, motion, popIn } from "@/components/motion";
@@ -161,7 +160,6 @@ export default function TerjemahPage() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <AppHeader />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           <h1 className="mr-4 text-2xl font-medium tracking-[-0.03em]">Penerjemah akademik</h1>

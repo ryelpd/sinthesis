@@ -1,7 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { BookOpen, Check, ExternalLink, FileText, Loader2, Lock, Plus, Search, Unlock, X } from "lucide-react";
-import AppHeader from "@/components/AppHeader";
 import SourceViewer from "@/components/SourceViewer";
 import { AnimatePresence, FadeIn, Stagger, StaggerItem, motion, spring } from "@/components/motion";
 import { api, openSource } from "@/lib/client";
@@ -145,10 +144,9 @@ export default function JurnalPage() {
 
   return (
     <div className="min-h-screen">
-      <AppHeader />
       <main className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[300px_1fr]">
         {/* Left: lookup card, topic circles, source note */}
-        <aside className="lg:sticky lg:top-20 lg:self-start">
+        <aside className="lg:sticky lg:top-8 lg:self-start">
           <FadeIn className="relative rounded-[28px] bg-surface-2 p-5 pb-8">
             <div className="flex items-start gap-4">
               <motion.div

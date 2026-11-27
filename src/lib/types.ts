@@ -70,6 +70,8 @@ export type DocMeta = {
   locale: string;
   updatedAt: number;
   words: number;
+  excerpt?: string; // first body paragraph, only in list responses
+  citations?: number;
 };
 
 export type DocFull = DocMeta & {

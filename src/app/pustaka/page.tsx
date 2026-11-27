@@ -1,6 +1,5 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import AppHeader from "@/components/AppHeader";
 import LibraryPanel from "@/components/panels/LibraryPanel";
 import DiscoverPanel from "@/components/panels/DiscoverPanel";
 import ChatPanel from "@/components/panels/ChatPanel";
@@ -23,7 +22,6 @@ export default function PustakaPage() {
 
   return (
     <div className="flex h-screen flex-col">
-      <AppHeader />
       <Stagger as="div" className="mx-auto grid min-h-0 w-full max-w-6xl flex-1 gap-4 p-4 md:grid-cols-3">
         <StaggerItem as="div" className="card flex min-h-0 flex-col overflow-hidden">
           <h2 className="border-b border-border px-3.5 py-2.5 text-sm font-semibold tracking-tight">Pustaka saya ({papers.length})</h2>

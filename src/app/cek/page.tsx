@@ -1,12 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { CheckCircle2, ClipboardPaste, ExternalLink, FileText, Loader2, RefreshCw, ShieldAlert } from "lucide-react";
-import AppHeader from "@/components/AppHeader";
+import { ClipboardPaste, ExternalLink, Loader2 } from "lucide-react";
 import PlagiarismPanel, { type CheckSummary } from "@/components/panels/PlagiarismPanel";
 import SourceViewer from "@/components/SourceViewer";
 import { AnimatePresence, FadeIn, Stagger, StaggerItem, motion, spring } from "@/components/motion";
 import { api, docToText } from "@/lib/client";
+import { readRecord, recordKey, statusOf, type CheckRecord } from "@/lib/checks";
 import type { DocFull, DocMeta } from "@/lib/types";
 
 const KIND_LABEL: Record<string, string> = {
@@ -16,32 +16,6 @@ const KIND_LABEL: Record<string, string> = {
   artikel: "Artikel Jurnal",
   kosong: "Dokumen",
 };
-
-/** Last check result per document, kept in this browser so the list shows publish readiness. */
-type CheckRecord = CheckSummary & { checkedAt: number; docUpdatedAt: number };
-const recordKey = (id: string) => `sinthesis-check:${id}`;
-
-function readRecord(id: string): CheckRecord | null {
-  try {
-    const raw = localStorage.getItem(recordKey(id));
-    return raw ? (JSON.parse(raw) as CheckRecord) : null;
-  } catch {
-    return null;
-  }
-}
-
-type Status = { label: string; cls: string; icon: typeof CheckCircle2 };
-
-function statusOf(doc: DocMeta, rec: CheckRecord | null): Status {
-  if (!rec) return { label: "Belum dicek", cls: "bg-surface-2 text-muted", icon: FileText };
-  if (doc.updatedAt > rec.docUpdatedAt) return { label: "Diubah sejak dicek", cls: "bg-warn-soft text-warn", icon: RefreshCw };
-  if (rec.score < 15 && rec.uncited === 0) {
-    // Without the AI review, claims lacking citations were never checked.
-    if (!rec.aiChecked) return { label: "Tanpa cek AI", cls: "bg-warn-soft text-warn", icon: ShieldAlert };
-    return { label: "Siap publikasi", cls: "bg-success-soft text-success", icon: CheckCircle2 };
-  }
-  return { label: "Perlu revisi", cls: rec.score >= 30 ? "bg-danger-soft text-danger" : "bg-warn-soft text-warn", icon: ShieldAlert };
-}
 
 export default function CekPage() {
   const [docs, setDocs] = useState<DocMeta[] | null>(null);
@@ -86,7 +60,6 @@ export default function CekPage() {
 
   return (
     <div className="min-h-screen">
-      <AppHeader />
       <main className="mx-auto max-w-6xl px-4 py-10">
         <FadeIn className="eyebrow mb-2">Integritas akademik</FadeIn>
         <FadeIn delay={0.05}>

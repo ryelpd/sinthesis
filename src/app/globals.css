@@ -99,6 +99,8 @@ body {
 
 h1, h2, h3 { letter-spacing: -0.015em; }
 
+/* In the components layer so utilities (px-5, pl-8, rounded-xl…) can override them. */
+@layer components {
 .btn {
   @apply inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-sm font-medium text-text transition-[background-color,border-color,box-shadow,transform] duration-150 hover:border-border-strong hover:bg-surface-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
   box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
@@ -133,6 +135,8 @@ h1, h2, h3 { letter-spacing: -0.015em; }
 .eyebrow {
   @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-accent;
 }
+}
+
 .hero-glow {
   background:
     radial-gradient(60% 120% at 50% 0%, var(--accent-soft) 0%, transparent 70%),
@@ -274,4 +278,38 @@ h1, h2, h3 { letter-spacing: -0.015em; }
   .no-print { display: none !important; }
   body { background: white; }
   .print-page { box-shadow: none !important; border: none !important; }
+}
+
+/* Faint dot grid that fades out toward the bottom of the hero. */
+.hero-grid {
+  background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, #000 30%, transparent 100%);
+  opacity: 0.45;
+}
+
+/* ---------- Left navigation rail ---------- */
+:root { --rail: #101828; }
+@media (prefers-color-scheme: dark) { :root { --rail: #05070d; } }
+.rail {
+  background: var(--rail);
+  box-shadow: 6px 0 24px -12px rgba(16, 24, 40, 0.35);
+}
+/* Concave fillets where the rail meets the screen edge (top and bottom). */
+.rail::before,
+.rail::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+}
+.rail::before {
+  bottom: 100%;
+  background: radial-gradient(circle at 100% 0, transparent 23.5px, var(--rail) 24px);
+}
+.rail::after {
+  top: 100%;
+  background: radial-gradient(circle at 100% 100%, transparent 23.5px, var(--rail) 24px);
 }

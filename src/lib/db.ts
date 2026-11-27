@@ -281,9 +281,30 @@ function rowToDocMeta(r: Row): DocMeta {
 }
 
 export function listDocs(): DocMeta[] {
-  return (db().prepare(`SELECT id,title,kind,style,locale,updated_at,words FROM documents ORDER BY updated_at DESC`).all() as Row[]).map(
-    rowToDocMeta,
-  );
+  return (db().prepare(`SELECT id,title,kind,style,locale,updated_at,words,content FROM documents ORDER BY updated_at DESC`).all() as Row[]).map((r) => {
+    const { excerpt, citations } = summarize(r.content as string);
+    return { ...rowToDocMeta(r), excerpt, citations };
+  });
+}
+
+type PMJson = { type?: string; text?: string; attrs?: Record<string, unknown>; content?: PMJson[] };
+
+/** First body paragraph (for list previews) and the number of citations in a saved TipTap document. */
+function summarize(json: string): { excerpt: string; citations: number } {
+  let excerpt = "";
+  let citations = 0;
+  const text = (n: PMJson): string => (n.type === "text" ? (n.text ?? "") : (n.content ?? []).map(text).join(""));
+  const walk = (n: PMJson) => {
+    if (n.type === "citation") citations++;
+    if (n.type === "paragraph" && !excerpt) excerpt = text(n).replace(/\s+/g, " ").trim();
+    (n.content ?? []).forEach(walk);
+  };
+  try {
+    walk(JSON.parse(json) as PMJson);
+  } catch {
+    /* unreadable content: no preview */
+  }
+  return { excerpt: excerpt.slice(0, 240), citations };
 }
 
 export function getDoc(id: string): DocFull | null {
