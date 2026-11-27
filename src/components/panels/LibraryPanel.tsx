@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { BookOpen, Check, ExternalLink, FileUp, Import, Loader2, Paperclip, Pencil, Quote, Trash2, X } from "lucide-react";
 import { api, openSource } from "@/lib/client";
 import type { Paper } from "@/lib/types";
+import { Stagger, StaggerItem } from "../motion";
 
 type Props = {
   papers: Paper[];
@@ -206,9 +207,9 @@ export default function LibraryPanel({ papers, refresh, onCite, section, selecte
             Pustaka masih kosong. Unggah PDF, impor dari Zotero/Mendeley, atau tambahkan dari tab <b>Cari</b>.
           </div>
         )}
-        <ul className="divide-y divide-border">
+        <Stagger className="divide-y divide-border">
           {shown.map((p) => (
-            <li key={p.id} className="group p-3">
+            <StaggerItem key={p.id} layout="position" className="group p-3 transition-colors hover:bg-surface-2/60">
               <div className="flex gap-2">
                 {custom && (
                   <input
@@ -262,9 +263,9 @@ export default function LibraryPanel({ papers, refresh, onCite, section, selecte
                   </div>
                 </div>
               </div>
-            </li>
+            </StaggerItem>
           ))}
-        </ul>
+        </Stagger>
       </div>
 
       {editing && (

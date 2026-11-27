@@ -4,6 +4,7 @@ import { ArrowLeftRight, BookA, Check, Copy, FileUp, Loader2, Plus, Trash2, X } 
 import AppHeader from "@/components/AppHeader";
 import { api } from "@/lib/client";
 import { LANGS } from "@/lib/langs";
+import { AnimatePresence, FadeIn, motion, popIn } from "@/components/motion";
 
 type Glossary = { from: string; to: string }[];
 
@@ -163,15 +164,15 @@ export default function TerjemahPage() {
       <AppHeader />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
         <div className="mb-3 flex flex-wrap items-center gap-2">
-          <h1 className="mr-4 text-xl font-semibold">Penerjemah akademik</h1>
-          <select className="rounded-md border border-border bg-surface px-2 py-1.5 text-sm" value={domain} onChange={(e) => setDomain(e.target.value as typeof domain)}>
+          <h1 className="mr-4 text-2xl font-medium tracking-[-0.03em]">Penerjemah akademik</h1>
+          <select className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-sm outline-none transition-colors hover:border-border-strong focus:border-accent" value={domain} onChange={(e) => setDomain(e.target.value as typeof domain)}>
             <option value="akademik">Ranah: Akademik</option>
             <option value="umum">Ranah: Umum</option>
             <option value="teknis">Ranah: Teknik/Komputer</option>
             <option value="medis">Ranah: Kesehatan</option>
             <option value="hukum">Ranah: Hukum</option>
           </select>
-          <select className="rounded-md border border-border bg-surface px-2 py-1.5 text-sm" value={formality} onChange={(e) => setFormality(e.target.value as typeof formality)}>
+          <select className="rounded-lg border border-border bg-surface px-2.5 py-1.5 text-sm outline-none transition-colors hover:border-border-strong focus:border-accent" value={formality} onChange={(e) => setFormality(e.target.value as typeof formality)}>
             <option value="formal">Formal</option>
             <option value="default">Otomatis</option>
             <option value="informal">Informal</option>
@@ -185,8 +186,16 @@ export default function TerjemahPage() {
           <input ref={fileRef} type="file" accept=".pdf,.txt,.md" hidden onChange={(e) => onFile(e.target.files?.[0])} />
         </div>
 
+        <AnimatePresence initial={false}>
         {showGloss && (
-          <div className="mb-3 rounded-xl border border-border bg-surface p-3">
+          <motion.div
+            key="gloss"
+            className="mb-3 overflow-hidden"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+          >
+          <div className="card p-3">
             <p className="mb-2 text-xs text-muted">Istilah wajib: AI selalu menerjemahkan istilah sumber menjadi padanan yang Anda tentukan (mis. “machine learning” → “pembelajaran mesin”).</p>
             <div className="space-y-1.5">
               {glossary.map((g, i) => (
@@ -204,9 +213,11 @@ export default function TerjemahPage() {
               </button>
             </div>
           </div>
+          </motion.div>
         )}
+        </AnimatePresence>
 
-        <div className="grid overflow-hidden rounded-xl border border-border bg-surface md:grid-cols-2">
+        <FadeIn className="card grid overflow-hidden md:grid-cols-2">
           <div className="flex flex-col border-b border-border md:border-b-0 md:border-r">
             <div className="flex items-center gap-2 border-b border-border px-3 py-2">
               <select className="bg-transparent text-sm font-medium outline-none" value={source} onChange={(e) => setSource(e.target.value)}>
@@ -263,13 +274,15 @@ export default function TerjemahPage() {
             </div>
             <div className="border-t border-border px-3 py-1.5 text-xs text-muted">Klik kalimat hasil terjemahan untuk melihat alternatif.</div>
           </div>
-        </div>
+        </FadeIn>
       </main>
 
+      <AnimatePresence>
       {alt && (
-        <div className="fixed inset-0 z-40" onClick={() => setAlt(null)}>
-          <div
-            className="absolute w-96 rounded-lg border border-border bg-surface p-2 shadow-xl"
+        <div key="alt" className="fixed inset-0 z-40" onClick={() => setAlt(null)}>
+          <motion.div
+            {...popIn}
+            className="pop absolute w-96 p-2"
             style={{ left: Math.min(alt.x, window.innerWidth - 400), top: alt.y + 12 }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -285,9 +298,10 @@ export default function TerjemahPage() {
                 </button>
               ))
             )}
-          </div>
+          </motion.div>
         </div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

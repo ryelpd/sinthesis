@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Check, ExternalLink, Loader2, Plus, Quote, Search, Sparkles, Unlock } from "lucide-react";
 import { api } from "@/lib/client";
 import type { Paper } from "@/lib/types";
+import { Stagger, StaggerItem } from "../motion";
 
 type Work = {
   id: string;
@@ -115,11 +116,11 @@ export default function DiscoverPanel({ onAdded, onCite }: { onAdded: () => void
             {res.queries.length > 1 && <> · kueri: {res.queries.map((x) => `“${x}”`).join(", ")}</>}
           </div>
         )}
-        <ul className="divide-y divide-border">
+        <Stagger key={res?.queries.join("|") ?? "none"} className="divide-y divide-border">
           {res?.results.map((w) => {
             const state = w.inLibrary ? "done" : added[w.id];
             return (
-              <li key={w.id} className="p-3">
+              <StaggerItem key={w.id} className="p-3 transition-colors hover:bg-surface-2/60">
                 <button className="text-left text-sm font-medium leading-snug hover:text-accent" onClick={() => setOpen(open === w.id ? null : w.id)}>
                   {w.title}
                 </button>
@@ -151,10 +152,10 @@ export default function DiscoverPanel({ onAdded, onCite }: { onAdded: () => void
                     )}
                   </span>
                 </div>
-              </li>
+              </StaggerItem>
             );
           })}
-        </ul>
+        </Stagger>
         {res && res.results.length > 0 && (
           <div className="flex justify-center gap-2 p-3">
             <button className="btn" disabled={page <= 1 || loading} onClick={() => run(page - 1)}>

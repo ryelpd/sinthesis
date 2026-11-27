@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { AlertTriangle, ExternalLink, FileSearch, Loader2, Quote, ShieldCheck, Wand2 } from "lucide-react";
 import { api, openSource } from "@/lib/client";
+import { AnimatedNumber, ScoreRing, Stagger, StaggerItem, motion } from "../motion";
 
 type Match = {
   kind: "library" | "online";
@@ -71,7 +72,8 @@ export default function PlagiarismPanel({
 
   const flagged = res?.sentences.filter((s) => s.match && s.match.similarity >= 0.25) ?? [];
   const uncited = res?.sentences.filter((s) => s.uncited) ?? [];
-  const color = !res ? "" : res.score < 15 ? "text-accent" : res.score < 30 ? "text-warn" : "text-danger";
+  const color = !res ? "" : res.score < 15 ? "text-success" : res.score < 30 ? "text-warn" : "text-danger";
+  const ringColor = !res ? "" : res.score < 15 ? "var(--success)" : res.score < 30 ? "var(--warn)" : "var(--danger)";
 
   return (
     <div className="flex h-full flex-col">
@@ -107,15 +109,25 @@ export default function PlagiarismPanel({
 
       <div className="flex-1 overflow-auto">
         {loading && (
-          <div className="flex items-center gap-2 p-4 text-sm text-muted">
-            <Loader2 className="size-4 animate-spin" /> Memeriksa kalimat demi kalimat…
+          <div className="space-y-2 p-4">
+            <div className="flex items-center gap-2 text-sm text-muted">
+              <Loader2 className="size-4 animate-spin text-accent" /> Memeriksa kalimat demi kalimat…
+            </div>
+            <div className="shimmer h-16 rounded-xl" />
+            <div className="shimmer h-10 rounded-lg" />
+            <div className="shimmer h-10 rounded-lg" />
           </div>
         )}
         {error && <div className="m-3 rounded-md bg-danger-soft p-2 text-xs text-danger">{error}</div>}
         {res && (
-          <div className="space-y-4 p-3">
-            <div className="flex items-center gap-4 rounded-lg border border-border p-3">
-              <div className={`text-3xl font-bold tabular-nums ${color}`}>{res.score}%</div>
+          <motion.div className="space-y-4 p-3" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+            <div className="card flex items-center gap-4 p-3">
+              <div className="relative flex items-center justify-center">
+                <ScoreRing value={res.score} color={ringColor} />
+                <div className={`absolute text-sm font-bold tabular-nums ${color}`}>
+                  <AnimatedNumber value={res.score} suffix="%" />
+                </div>
+              </div>
               <div className="text-xs text-muted">
                 <div className="font-medium text-text">Indeks kemiripan</div>
                 {res.stats.sentences} kalimat · {res.stats.flagged} mirip sumber · {res.stats.uncited} klaim tanpa sitasi
@@ -126,7 +138,7 @@ export default function PlagiarismPanel({
             {res.aiError && <div className="rounded-md bg-warn-soft p-2 text-xs text-warn">Analisis AI tidak tersedia: {res.aiError}</div>}
 
             {!flagged.length && !uncited.length && (
-              <div className="flex items-center gap-2 rounded-md bg-accent-soft p-3 text-sm text-accent">
+              <div className="flex items-center gap-2 rounded-lg bg-success-soft p-3 text-sm text-success">
                 <ShieldCheck className="size-5" /> Tidak ditemukan kemiripan signifikan maupun klaim tanpa sitasi.
               </div>
             )}
@@ -134,9 +146,9 @@ export default function PlagiarismPanel({
             {flagged.length > 0 && (
               <section>
                 <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Kalimat mirip sumber</h3>
-                <ul className="space-y-3">
+                <Stagger className="space-y-3">
                   {flagged.map((s) => (
-                    <li key={s.index} className="rounded-lg border border-border p-2.5 text-sm">
+                    <StaggerItem key={s.index} className="rounded-xl border border-border bg-surface p-2.5 text-sm">
                       <div className="mb-1.5 flex flex-wrap items-center gap-1.5">
                         <span className="chip font-semibold tabular-nums">{Math.round(s.match!.similarity * 100)}%</span>
                         {s.ai && CAT[s.ai.category] && <span className={`rounded-full px-2 py-0.5 text-xs ${CAT[s.ai.category].cls}`}>{CAT[s.ai.category].label}</span>}
@@ -182,9 +194,9 @@ export default function PlagiarismPanel({
                           )}
                         </div>
                       )}
-                    </li>
+                    </StaggerItem>
                   ))}
-                </ul>
+                </Stagger>
               </section>
             )}
 
@@ -193,9 +205,9 @@ export default function PlagiarismPanel({
                 <h3 className="mb-2 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-muted">
                   <AlertTriangle className="size-3.5" /> Klaim yang perlu sitasi
                 </h3>
-                <ul className="space-y-2">
+                <Stagger className="space-y-2">
                   {uncited.map((s) => (
-                    <li key={s.index} className="rounded-lg border border-border p-2.5 text-sm">
+                    <StaggerItem key={s.index} className="rounded-xl border border-border bg-surface p-2.5 text-sm">
                       <p className="font-serif">{s.text}</p>
                       <p className="mt-1 text-xs text-muted">{s.uncited}</p>
                       {onFindSources && (
@@ -203,12 +215,12 @@ export default function PlagiarismPanel({
                           <Quote className="size-3.5" /> Cari sumber pendukung
                         </button>
                       )}
-                    </li>
+                    </StaggerItem>
                   ))}
-                </ul>
+                </Stagger>
               </section>
             )}
-          </div>
+          </motion.div>
         )}
       </div>
     </div>

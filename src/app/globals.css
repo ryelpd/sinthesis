@@ -1,44 +1,61 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #f7f6f3;
+  /* Palette follows jenni.ai: indigo-blue brand on clean gray neutrals. */
+  --bg: #f9fafb;
   --surface: #ffffff;
-  --surface-2: #f1efea;
-  --border: #e4e1da;
-  --text: #1d1b18;
-  --muted: #6b665d;
-  --accent: #2f5d50;
-  --accent-soft: #e3eee9;
+  --surface-2: #f3f4f6;
+  --border: #e5e7eb;
+  --border-strong: #d1d5dc;
+  --text: #101828;
+  --text-2: #364153;
+  --muted: #697282;
+  --accent: #323dd6;
+  --accent-hover: #2a33b8;
+  --accent-soft: #eef0fd;
+  --accent-ring: rgba(50, 61, 214, 0.18);
   --accent-ink: #ffffff;
+  --success: #16825d;
+  --success-soft: #e7f6ef;
   --warn: #b45309;
-  --warn-soft: #fdf1e3;
-  --danger: #b42318;
-  --danger-soft: #fdecea;
-  --cite: #2c5aa0;
-  --cite-soft: #e8effa;
-  --ghost: #9a958b;
-  --hl: rgba(255, 196, 0, 0.32);
+  --warn-soft: #fef6e7;
+  --danger: #d92d20;
+  --danger-soft: #fef0ee;
+  --cite: #323dd6;
+  --cite-soft: #eef0fd;
+  --ghost: #98a1ae;
+  --hl: rgba(254, 240, 138, 0.7);
+  --shadow-card: 0 1px 12px 2px rgba(10, 0, 31, 0.05);
+  --shadow-pop: 0 12px 24px -8px rgba(16, 24, 40, 0.12), 0 0 0 1px rgba(16, 24, 40, 0.05);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #161513;
-    --surface: #1e1d1a;
-    --surface-2: #272522;
-    --border: #35322d;
-    --text: #ece9e2;
-    --muted: #a19b90;
-    --accent: #7fbfa9;
-    --accent-soft: #24332d;
-    --accent-ink: #10201a;
+    --bg: #0b0e17;
+    --surface: #121624;
+    --surface-2: #1b2133;
+    --border: #262d42;
+    --border-strong: #343c55;
+    --text: #f3f4f6;
+    --text-2: #d1d5dc;
+    --muted: #98a1ae;
+    --accent: #6a73f0;
+    --accent-hover: #828aff;
+    --accent-soft: #1d2246;
+    --accent-ring: rgba(106, 115, 240, 0.3);
+    --accent-ink: #ffffff;
+    --success: #4cc59a;
+    --success-soft: #12291f;
     --warn: #f0a44b;
-    --warn-soft: #3a2a17;
-    --danger: #f2877c;
-    --danger-soft: #3b1f1c;
-    --cite: #8db4ef;
-    --cite-soft: #1f2a3b;
-    --ghost: #77726a;
-    --hl: rgba(255, 196, 0, 0.28);
+    --warn-soft: #33240f;
+    --danger: #f97066;
+    --danger-soft: #3a1714;
+    --cite: #9aa1ff;
+    --cite-soft: #1d2246;
+    --ghost: #6b7385;
+    --hl: rgba(234, 179, 8, 0.32);
+    --shadow-card: 0 1px 12px 2px rgba(0, 0, 0, 0.35);
+    --shadow-pop: 0 12px 28px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
   }
 }
 
@@ -47,6 +64,12 @@
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-ghost: var(--ghost);
+  --color-text-2: var(--text-2);
+  --color-accent-hover: var(--accent-hover);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
   --color-text: var(--text);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
@@ -73,21 +96,55 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+h1, h2, h3 { letter-spacing: -0.015em; }
+
 .btn {
-  @apply inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm font-medium text-text transition-colors hover:bg-surface-2 disabled:opacity-50 disabled:cursor-not-allowed;
+  @apply inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-sm font-medium text-text transition-[background-color,border-color,box-shadow,transform] duration-150 hover:border-border-strong hover:bg-surface-2 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
 }
 .btn-primary {
-  @apply inline-flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-sm font-medium text-accent-ink transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed;
+  @apply inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-1.5 text-sm font-medium text-accent-ink transition-[background-color,box-shadow,transform] duration-150 hover:bg-accent-hover active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
+.btn-primary:hover:not(:disabled) { box-shadow: 0 0 6px 2px var(--accent-ring); }
 .btn-ghost {
-  @apply inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-text disabled:opacity-50;
+  @apply inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-sm text-muted transition-colors duration-150 hover:bg-surface-2 hover:text-text disabled:opacity-50;
+}
+.btn:focus-visible, .btn-primary:focus-visible, .btn-ghost:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-ring);
 }
 .input {
-  @apply w-full rounded-md border border-border bg-surface px-2.5 py-1.5 text-sm text-text outline-none placeholder:text-muted focus:border-accent;
+  @apply w-full rounded-lg border border-border bg-surface px-3 py-1.5 text-sm text-text outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-ghost focus:border-accent;
 }
+.input:focus { box-shadow: 0 0 0 3px var(--accent-ring); }
 .chip {
-  @apply inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs text-muted;
+  @apply inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 text-xs text-muted transition-colors;
 }
+.card {
+  @apply rounded-xl border border-border bg-surface;
+  box-shadow: var(--shadow-card);
+}
+.pop {
+  @apply rounded-xl border border-border bg-surface;
+  box-shadow: var(--shadow-pop);
+}
+.eyebrow {
+  @apply text-[11px] font-semibold uppercase tracking-[0.08em] text-accent;
+}
+.hero-glow {
+  background:
+    radial-gradient(60% 120% at 50% 0%, var(--accent-soft) 0%, transparent 70%),
+    linear-gradient(to bottom, var(--surface), var(--bg));
+}
+.shimmer {
+  background: linear-gradient(90deg, var(--surface-2) 0%, var(--border) 50%, var(--surface-2) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.2s linear infinite;
+}
+@keyframes shimmer { from { background-position: 200% 0 } to { background-position: -200% 0 } }
+
+::selection { background: var(--accent-soft); }
 
 /* ---------- Editor ---------- */
 .sinthesis-editor .ProseMirror {
@@ -148,21 +205,26 @@ body {
 .cite-node {
   color: var(--cite);
   background: var(--cite-soft);
-  border-radius: 4px;
-  padding: 0 3px;
+  border-radius: 5px;
+  padding: 0 4px;
+  transition: background-color 150ms, box-shadow 150ms;
+  animation: cite-in 600ms ease-out;
   cursor: pointer;
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   font-size: 0.86em;
   white-space: nowrap;
 }
-.cite-node:hover { outline: 1px solid var(--cite); }
-.cite-node.ProseMirror-selectednode { outline: 2px solid var(--cite); }
+.cite-node:hover { background: var(--hl); box-shadow: 0 0 0 1px var(--accent-ring); }
+.cite-node.ProseMirror-selectednode { box-shadow: 0 0 0 2px var(--cite); }
+@keyframes cite-in { from { background: var(--hl); } }
 .cite-node.cite-note { vertical-align: super; font-size: 0.7em; }
 
 .ghost-suggestion {
   color: var(--ghost);
   pointer-events: none;
+  animation: ghost-in 280ms ease-out;
 }
+@keyframes ghost-in { from { opacity: 0; filter: blur(2px); } }
 .ghost-suggestion .ghost-cite {
   color: var(--cite);
   opacity: 0.65;
@@ -202,6 +264,10 @@ body {
 .bib-entry { padding-left: 2em; text-indent: -2em; margin-bottom: 0.6em; }
 .bib-entry .csl-left-margin { display: inline; }
 .bib-entry .csl-right-inline { display: inline; margin-left: 0.4em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cite-node, .ghost-suggestion, .shimmer { animation: none; }
+}
 
 @media print {
   .no-print { display: none !important; }

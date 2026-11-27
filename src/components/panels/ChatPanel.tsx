@@ -4,6 +4,7 @@ import { Marked } from "marked";
 import { CornerDownLeft, FilePlus2, Loader2, MessageSquareText, Trash2 } from "lucide-react";
 import { locLabel, openSource, readSSE } from "@/lib/client";
 import type { Segment, SourceRef } from "@/lib/types";
+import { AnimatePresence, Stagger, StaggerItem, motion, spring } from "../motion";
 
 type Msg = { role: "user" | "assistant"; content: string; blocks?: Segment[]; error?: string };
 
@@ -145,25 +146,39 @@ export default function ChatPanel({
       <div className="flex-1 space-y-4 overflow-auto p-3">
         {!msgs.length && (
           <div className="space-y-3 pt-4 text-center">
-            <MessageSquareText className="mx-auto size-8 text-muted opacity-60" />
+            <motion.div
+              className="mx-auto flex size-11 items-center justify-center rounded-2xl bg-accent-soft text-accent"
+              initial={{ scale: 0.7, rotate: -10 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={spring}
+            >
+              <MessageSquareText className="size-5" />
+            </motion.div>
             <p className="text-sm text-muted">Ajukan pertanyaan di seluruh pustaka Anda. Setiap jawaban disertai sitasi ke halaman dan paragraf sumber.</p>
-            <div className="space-y-1.5 text-left">
+            <Stagger as="div" className="space-y-1.5 text-left">
               {SUGGESTIONS.map((s) => (
-                <button key={s} className="w-full rounded-md border border-border px-2.5 py-2 text-left text-xs hover:bg-surface-2" onClick={() => send(s)}>
-                  {s}
-                </button>
+                <StaggerItem as="div" key={s}>
+                  <button
+                    className="w-full rounded-lg border border-border bg-surface px-2.5 py-2 text-left text-xs transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent"
+                    onClick={() => send(s)}
+                  >
+                    {s}
+                  </button>
+                </StaggerItem>
               ))}
-            </div>
+            </Stagger>
           </div>
         )}
         {msgs.map((m, i) => (
           <Message key={i} m={m} last={i === msgs.length - 1} busy={busy} onInsert={onInsert} />
         ))}
-        {status && (
-          <div className="flex items-center gap-2 text-xs text-muted">
-            <Loader2 className="size-3.5 animate-spin" /> {status}
-          </div>
-        )}
+        <AnimatePresence>
+          {status && (
+            <motion.div key="status" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex items-center gap-2 text-xs text-muted">
+              <Loader2 className="size-3.5 animate-spin text-accent" /> {status}
+            </motion.div>
+          )}
+        </AnimatePresence>
         <div ref={endRef} />
       </div>
       <form
@@ -197,9 +212,14 @@ export default function ChatPanel({
 
 function Message({ m, last, busy, onInsert }: { m: Msg; last: boolean; busy: boolean; onInsert?: (s: Segment[]) => void }) {
   const rendered = useMemo(() => (m.role === "assistant" && m.blocks ? renderAnswer(m.blocks) : null), [m]);
-  if (m.role === "user") return <div className="ml-6 rounded-lg bg-accent-soft px-3 py-2 text-sm">{m.content}</div>;
+  if (m.role === "user")
+    return (
+      <motion.div {...msgIn} className="ml-8 rounded-2xl rounded-br-md bg-accent px-3 py-2 text-sm text-accent-ink">
+        {m.content}
+      </motion.div>
+    );
   return (
-    <div className="text-sm">
+    <motion.div {...msgIn} className="text-sm">
       {rendered && (
         <div
           className="md leading-relaxed"
@@ -234,6 +254,8 @@ function Message({ m, last, busy, onInsert }: { m: Msg; last: boolean; busy: boo
           )}
         </div>
       )}
-    </div>
+    </motion.div>
   );
 }
+
+const msgIn = { initial: { opacity: 0, y: 8 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.3 } };

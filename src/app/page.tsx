@@ -2,8 +2,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FileText, GraduationCap, Library, Loader2, Plus, ScrollText, Trash2 } from "lucide-react";
+import { ArrowRight, BookOpenCheck, FileText, GraduationCap, Languages, Library, Loader2, MessageSquareText, Plus, ScrollText, Trash2 } from "lucide-react";
 import AppHeader from "@/components/AppHeader";
+import { AnimatePresence, FadeIn, Modal, Stagger, StaggerItem, motion, spring } from "@/components/motion";
 import { api } from "@/lib/client";
 import type { DocMeta } from "@/lib/types";
 
@@ -43,100 +44,137 @@ export default function Home() {
   return (
     <div className="min-h-screen">
       <AppHeader />
-      <main className="mx-auto max-w-6xl px-4 py-8">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold">Dokumen Anda</h1>
-            <p className="mt-1 max-w-2xl text-sm text-muted">
-              Lingkungan penulisan untuk karya setingkat skripsi dan tesis. AI menulis dari makalah yang Anda kurasi, dan setiap kalimat bersitasi tertaut ke halaman dan
-              paragraf tepat di PDF sumber.
-            </p>
-          </div>
-          <button className="btn-primary" onClick={() => setCreating(true)}>
-            <Plus className="size-4" /> Dokumen baru
-          </button>
-        </div>
-
-        {docs === null ? (
-          <Loader2 className="size-5 animate-spin text-muted" />
-        ) : docs.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border p-10 text-center">
-            <p className="mb-3 text-muted">Belum ada dokumen. Mulai skripsi atau tesis pertama Anda.</p>
-            <button className="btn-primary" onClick={() => setCreating(true)}>
-              <Plus className="size-4" /> Buat dokumen
-            </button>
-          </div>
-        ) : (
-          <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {docs.map((d) => (
-              <li key={d.id} className="group relative rounded-xl border border-border bg-surface p-4 transition-shadow hover:shadow-md">
-                <Link href={`/doc/${d.id}`} className="block">
-                  <div className="mb-1 text-xs font-medium uppercase tracking-wide text-accent">{KINDS.find((k) => k.id === d.kind)?.label ?? d.kind}</div>
-                  <div className="font-semibold leading-snug">{d.title}</div>
-                  <div className="mt-3 text-xs text-muted">
-                    {d.words.toLocaleString("id-ID")} kata · {d.style.toUpperCase()} · {new Date(d.updatedAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
-                  </div>
-                </Link>
-                <button className="btn-ghost absolute right-2 top-2 opacity-0 group-hover:opacity-100" onClick={() => remove(d)} title="Hapus">
-                  <Trash2 className="size-4" />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <section className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            ["Kutipan yang dapat dilacak", "Klik sitasi mana pun untuk membuka PDF sumber tepat di halaman & paragraf yang dikutip. 2.600+ gaya sitasi."],
-            ["Asisten riset", "Tanya jawab di seluruh pustaka: bandingkan metode, temukan sumber klaim, dan cari makalah yang membahas konsep tertentu."],
-            ["Penulisan berbasis sumber", "Pelengkapan otomatis hanya menarik dari PDF dan koleksi Zotero/Mendeley Anda. Atur sumber per bagian."],
-            ["Penemuan & integritas", "Cari 250 juta+ makalah, cek kemiripan per kalimat, dan terjemahkan teks akademik tanpa berpindah tab."],
-          ].map(([t, d]) => (
-            <div key={t} className="rounded-xl border border-border bg-surface p-4">
-              <div className="mb-1 text-sm font-semibold">{t}</div>
-              <p className="text-xs leading-relaxed text-muted">{d}</p>
+      <section className="hero-glow border-b border-border">
+        <div className="mx-auto max-w-6xl px-4 pb-10 pt-12">
+          <FadeIn className="eyebrow mb-3">Penulisan skripsi & tesis berbasis sumber</FadeIn>
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div>
+              <FadeIn delay={0.05}>
+                <h1 className="text-[2.4rem] font-medium leading-[1.1] tracking-[-0.03em] sm:text-5xl">Dokumen Anda</h1>
+              </FadeIn>
+              <FadeIn delay={0.1}>
+                <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-text-2">
+                  AI menulis dari makalah yang Anda kurasi, dan setiap kalimat bersitasi tertaut ke halaman dan paragraf tepat di PDF sumber.
+                </p>
+              </FadeIn>
             </div>
+            <FadeIn delay={0.15}>
+              <motion.button className="btn-primary rounded-xl px-5 py-2.5 text-[15px]" onClick={() => setCreating(true)} whileHover={{ y: -1 }} whileTap={{ scale: 0.97 }}>
+                <Plus className="size-4" /> Dokumen baru
+              </motion.button>
+            </FadeIn>
+          </div>
+        </div>
+      </section>
+
+      <main className="mx-auto max-w-6xl px-4 py-8">
+        <AnimatePresence mode="wait">
+          {docs === null ? (
+            <motion.ul key="skeleton" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" exit={{ opacity: 0 }}>
+              {[0, 1, 2].map((i) => (
+                <li key={i} className="card h-[118px] p-4">
+                  <div className="shimmer mb-2 h-3 w-20 rounded" />
+                  <div className="shimmer mb-1.5 h-4 w-4/5 rounded" />
+                  <div className="shimmer h-4 w-3/5 rounded" />
+                </li>
+              ))}
+            </motion.ul>
+          ) : docs.length === 0 ? (
+            <FadeIn key="empty" className="rounded-2xl border border-dashed border-border-strong bg-surface p-12 text-center">
+              <motion.div
+                className="mx-auto mb-4 flex size-12 items-center justify-center rounded-2xl bg-accent-soft text-accent"
+                initial={{ scale: 0.6, rotate: -12 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={spring}
+              >
+                <GraduationCap className="size-6" />
+              </motion.div>
+              <p className="mb-4 text-text-2">Belum ada dokumen. Mulai skripsi atau tesis pertama Anda.</p>
+              <button className="btn-primary" onClick={() => setCreating(true)}>
+                <Plus className="size-4" /> Buat dokumen
+              </button>
+            </FadeIn>
+          ) : (
+            <Stagger key="list" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {docs.map((d) => (
+                <StaggerItem key={d.id} layout className="group relative">
+                  <motion.div className="card h-full p-4 transition-colors hover:border-accent/40" whileHover={{ y: -3 }} transition={spring}>
+                    <Link href={`/doc/${d.id}`} className="block">
+                      <div className="eyebrow mb-1.5">{KINDS.find((k) => k.id === d.kind)?.label ?? d.kind}</div>
+                      <div className="font-semibold leading-snug tracking-tight">{d.title}</div>
+                      <div className="mt-4 flex items-center justify-between text-xs text-muted">
+                        <span>
+                          {d.words.toLocaleString("id-ID")} kata · {d.style.toUpperCase()} ·{" "}
+                          {new Date(d.updatedAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
+                        </span>
+                        <ArrowRight className="size-4 -translate-x-1 text-accent opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-100" />
+                      </div>
+                    </Link>
+                  </motion.div>
+                  <button className="btn-ghost absolute right-2 top-2 opacity-0 transition-opacity hover:text-danger group-hover:opacity-100" onClick={() => remove(d)} title="Hapus">
+                    <Trash2 className="size-4" />
+                  </button>
+                </StaggerItem>
+              ))}
+            </Stagger>
+          )}
+        </AnimatePresence>
+
+        <Stagger as="section" inView className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {FEATURES.map(({ icon: Icon, t, d }) => (
+            <StaggerItem as="div" key={t} className="card p-5">
+              <div className="mb-3 flex size-9 items-center justify-center rounded-lg bg-accent-soft text-accent">
+                <Icon className="size-[18px]" />
+              </div>
+              <div className="mb-1 text-sm font-semibold tracking-tight">{t}</div>
+              <p className="text-[13px] leading-relaxed text-muted">{d}</p>
+            </StaggerItem>
           ))}
-        </section>
+        </Stagger>
       </main>
 
-      {creating && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setCreating(false)}>
-          <div className="w-full max-w-xl rounded-xl bg-surface p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <h2 className="mb-3 text-lg font-semibold">Dokumen baru</h2>
-            <input
-              autoFocus
-              className="input mb-3"
-              placeholder="Judul, mis. Pengaruh Pembelajaran Daring terhadap Motivasi Belajar Siswa SMA"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
-            <div className="grid gap-2 sm:grid-cols-2">
-              {KINDS.map((k) => (
-                <button
-                  key={k.id}
-                  className={`flex gap-2.5 rounded-lg border p-3 text-left ${kind === k.id ? "border-accent bg-accent-soft" : "border-border hover:bg-surface-2"}`}
-                  onClick={() => setKind(k.id)}
-                >
-                  <k.icon className="mt-0.5 size-4 shrink-0 text-accent" />
-                  <span>
-                    <span className="block text-sm font-medium">{k.label}</span>
-                    <span className="block text-xs text-muted">{k.desc}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-            <div className="mt-4 flex justify-end gap-2">
-              <button className="btn" onClick={() => setCreating(false)}>
-                Batal
-              </button>
-              <button className="btn-primary" disabled={busy} onClick={create}>
-                {busy && <Loader2 className="size-4 animate-spin" />} Buat
-              </button>
-            </div>
-          </div>
+      <Modal open={creating} onClose={() => setCreating(false)} className="pop w-full max-w-xl p-6">
+        <h2 className="mb-1 text-xl font-medium tracking-tight">Dokumen baru</h2>
+        <p className="mb-4 text-sm text-muted">Pilih templat; Anda bisa mengubah struktur kapan saja.</p>
+        <input
+          autoFocus
+          className="input mb-4 py-2"
+          placeholder="Judul, mis. Pengaruh Pembelajaran Daring terhadap Motivasi Belajar Siswa SMA"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+        />
+        <div className="grid gap-2 sm:grid-cols-2">
+          {KINDS.map((k) => (
+            <button
+              key={k.id}
+              className={`relative flex gap-2.5 rounded-xl border p-3 text-left transition-colors ${kind === k.id ? "border-accent" : "border-border hover:bg-surface-2"}`}
+              onClick={() => setKind(k.id)}
+            >
+              {kind === k.id && <motion.span layoutId="kind-pick" className="absolute inset-0 rounded-[11px] bg-accent-soft" transition={spring} />}
+              <k.icon className="relative mt-0.5 size-4 shrink-0 text-accent" />
+              <span className="relative">
+                <span className="block text-sm font-medium">{k.label}</span>
+                <span className="block text-xs text-muted">{k.desc}</span>
+              </span>
+            </button>
+          ))}
         </div>
-      )}
+        <div className="mt-5 flex justify-end gap-2">
+          <button className="btn" onClick={() => setCreating(false)}>
+            Batal
+          </button>
+          <button className="btn-primary" disabled={busy} onClick={create}>
+            {busy && <Loader2 className="size-4 animate-spin" />} Buat dokumen
+          </button>
+        </div>
+      </Modal>
     </div>
   );
 }
+
+const FEATURES = [
+  { icon: BookOpenCheck, t: "Kutipan yang dapat dilacak", d: "Klik sitasi mana pun untuk membuka PDF sumber tepat di halaman & paragraf yang dikutip. 2.600+ gaya sitasi." },
+  { icon: MessageSquareText, t: "Asisten riset", d: "Tanya jawab di seluruh pustaka: bandingkan metode, temukan sumber klaim, dan cari makalah yang membahas konsep tertentu." },
+  { icon: Library, t: "Penulisan berbasis sumber", d: "Pelengkapan otomatis hanya menarik dari PDF dan koleksi Zotero/Mendeley Anda. Atur sumber per bagian." },
+  { icon: Languages, t: "Penemuan & integritas", d: "Cari 250 juta+ makalah, cek kemiripan per kalimat, dan terjemahkan teks akademik tanpa berpindah tab." },
+];

@@ -36,6 +36,7 @@ import DiscoverPanel from "./panels/DiscoverPanel";
 import PlagiarismPanel from "./panels/PlagiarismPanel";
 import CitationPanel from "./panels/CitationPanel";
 import SourceViewer from "./SourceViewer";
+import { AnimatePresence, Switch, motion, popIn, sheetIn, spring } from "./motion";
 import { api, locLabel, openSource, shortCite } from "@/lib/client";
 import type { DocFull, Paper, Segment, SourceRef } from "@/lib/types";
 
@@ -491,23 +492,39 @@ export default function Workspace({ initial }: { initial: DocFull }) {
         <Link href="/" className="btn-ghost" title="Kembali ke dokumen">
           <ArrowLeft className="size-4" />
         </Link>
-        <PenLine className="size-4 text-accent" />
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-ink">
+          <PenLine className="size-3.5" />
+        </span>
         <input
-          className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none"
+          className="min-w-0 flex-1 rounded-md bg-transparent px-1.5 py-1 text-sm font-semibold tracking-tight outline-none transition-colors hover:bg-surface-2 focus:bg-surface-2"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           onBlur={() => save({ title })}
         />
-        <span className="hidden text-xs text-muted sm:inline">
-          {words.toLocaleString("id-ID")} kata · {saveState === "saved" ? "Tersimpan" : saveState === "saving" ? "Menyimpan…" : "Belum tersimpan"}
+        <span className="hidden items-center gap-1.5 text-xs text-muted sm:flex">
+          {words.toLocaleString("id-ID")} kata ·
+          <span className="relative inline-flex size-1.5">
+            {saveState === "saving" && <span className="absolute inset-0 animate-ping rounded-full bg-accent opacity-60" />}
+            <span className={`relative size-1.5 rounded-full ${saveState === "saved" ? "bg-success" : saveState === "saving" ? "bg-accent" : "bg-warn"}`} />
+          </span>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.span key={saveState} initial={{ opacity: 0, y: 3 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -3 }} transition={{ duration: 0.15 }}>
+              {saveState === "saved" ? "Tersimpan" : saveState === "saving" ? "Menyimpan…" : "Belum tersimpan"}
+            </motion.span>
+          </AnimatePresence>
         </span>
-        <label className="ml-2 flex items-center gap-1.5 text-xs text-muted" title="Saran AI otomatis saat Anda berhenti mengetik di akhir paragraf">
-          <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />
-          <Sparkles className="size-3.5" /> Otomatis
-        </label>
-        <label className="flex items-center gap-1.5 text-xs text-muted" title="AI hanya menulis bila ada bukti di pustaka">
-          <input type="checkbox" checked={strict} onChange={(e) => setStrict(e.target.checked)} /> Hanya dari pustaka
-        </label>
+        <span className="mx-1 hidden h-5 w-px bg-border sm:block" />
+        <Switch
+          checked={auto}
+          onChange={setAuto}
+          title="Saran AI otomatis saat Anda berhenti mengetik di akhir paragraf"
+          label={
+            <>
+              <Sparkles className="size-3.5" /> Otomatis
+            </>
+          }
+        />
+        <Switch checked={strict} onChange={setStrict} title="AI hanya menulis bila ada bukti di pustaka" label="Hanya dari pustaka" />
         <Link className="btn-ghost" href="/terjemah" target="_blank" title="Penerjemah akademik">
           <Languages className="size-4" />
         </Link>
@@ -521,21 +538,24 @@ export default function Workspace({ initial }: { initial: DocFull }) {
 
       <div className="flex min-h-0 flex-1">
         {/* Outline */}
-        <aside className="no-print hidden w-56 shrink-0 overflow-auto border-r border-border p-3 lg:block">
-          <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">Kerangka</div>
+        <aside className="no-print hidden w-56 shrink-0 overflow-auto border-r border-border bg-surface p-3 lg:block">
+          <div className="mb-2 px-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">Kerangka</div>
           <ul className="space-y-0.5">
             {outline.map((h) => (
               <li key={h.sid ?? h.pos}>
                 <button
-                  className={`w-full truncate rounded px-1.5 py-1 text-left text-xs hover:bg-surface-2 ${h.level === 1 ? "font-semibold" : "pl-4 text-muted"} ${
-                    section.sid === h.sid ? "bg-accent-soft text-accent" : ""
+                  className={`relative w-full truncate rounded-md px-1.5 py-1 text-left text-xs transition-colors hover:bg-surface-2 ${h.level === 1 ? "font-semibold" : "pl-4 text-muted"} ${
+                    section.sid === h.sid ? "text-accent hover:bg-transparent" : ""
                   }`}
                   onClick={() => {
                     editor?.chain().focus().setTextSelection(h.pos + 1).scrollIntoView().run();
                   }}
                 >
-                  {h.title || "(tanpa judul)"}
-                  {sectionSources[h.sid] && <span className="ml-1 text-[10px] text-accent">●</span>}
+                  {section.sid === h.sid && <motion.span layoutId="outline-active" className="absolute inset-0 rounded-md bg-accent-soft" transition={spring} />}
+                  <span className="relative">
+                    {h.title || "(tanpa judul)"}
+                    {sectionSources[h.sid] && <span className="ml-1 text-[10px] text-accent">●</span>}
+                  </span>
                 </button>
               </li>
             ))}
@@ -544,7 +564,7 @@ export default function Workspace({ initial }: { initial: DocFull }) {
 
         {/* Editor */}
         <main className="relative min-w-0 flex-1 overflow-auto">
-          <div className="no-print sticky top-0 z-10 flex flex-wrap items-center gap-0.5 border-b border-border bg-bg/95 px-4 py-1.5 backdrop-blur">
+          <div className="no-print sticky top-0 z-10 flex flex-wrap items-center gap-0.5 border-b border-border bg-bg/80 px-4 py-1.5 backdrop-blur-md">
             <button className="btn-ghost" onClick={() => editor?.chain().focus().undo().run()} title="Urungkan">
               <Undo2 className="size-4" />
             </button>
@@ -571,30 +591,46 @@ export default function Workspace({ initial }: { initial: DocFull }) {
               <ListOrdered className="size-4" />
             </button>
             <span className="mx-1 h-5 w-px bg-border" />
-            <button className="btn-ghost text-accent" onClick={() => requestSuggestion(true)} title="Lanjutkan menulis dari pustaka (Ctrl/⌘+J)">
+            <motion.button
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent-soft px-2.5 py-1 text-sm font-medium text-accent transition-colors hover:bg-accent hover:text-accent-ink"
+              onClick={() => requestSuggestion(true)}
+              title="Lanjutkan menulis dari pustaka (Ctrl/⌘+J)"
+              whileTap={{ scale: 0.96 }}
+            >
               <Sparkles className="size-4" /> Lanjutkan
-            </button>
-            {ghostNote && (
-              <span className="ml-2 flex items-center gap-1 text-xs text-muted">
-                {ghostNote}
-                <button onClick={() => setGhostNote(null)}>
-                  <X className="size-3" />
-                </button>
-              </span>
-            )}
+            </motion.button>
+            <AnimatePresence>
+              {ghostNote && (
+                <motion.span {...popIn} className="ml-2 flex items-center gap-1 rounded-md bg-warn-soft px-2 py-0.5 text-xs text-warn">
+                  {ghostNote}
+                  <button onClick={() => setGhostNote(null)}>
+                    <X className="size-3" />
+                  </button>
+                </motion.span>
+              )}
+            </AnimatePresence>
           </div>
 
-          <div className="print-page mx-auto my-6 max-w-[820px] rounded-lg border border-border bg-surface px-6 py-10 shadow-sm md:px-12 xl:px-[72px]">
+          <motion.div
+            className="print-page card mx-auto my-6 max-w-[820px] px-6 py-10 md:px-12 xl:px-[72px]"
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+          >
             {editor && (
               <BubbleMenu editor={editor} shouldShow={({ state }) => !state.selection.empty && state.selection.to - state.selection.from > 3} options={{ placement: "top" }}>
-                <div className="no-print flex max-w-[560px] flex-wrap gap-0.5 rounded-lg border border-border bg-surface p-1 shadow-lg">
+                <motion.div {...popIn} className="pop no-print flex max-w-[560px] flex-wrap gap-0.5 p-1">
                   {ACTIONS.map((a) => (
-                    <button key={a.mode} className="btn-ghost px-2 py-1 text-xs" onClick={() => runAction(a.mode)}>
+                    <button
+                      key={a.mode}
+                      className={`btn-ghost px-2 py-1 text-xs ${a.mode === "support" ? "text-accent hover:bg-accent-soft hover:text-accent" : ""}`}
+                      onClick={() => runAction(a.mode)}
+                    >
                       {a.mode === "support" && <Quote className="size-3.5" />}
                       {a.label}
                     </button>
                   ))}
-                </div>
+                </motion.div>
               </BubbleMenu>
             )}
             <div className="sinthesis-editor">
@@ -623,10 +659,11 @@ export default function Workspace({ initial }: { initial: DocFull }) {
                 <p className="no-print text-center text-sm text-muted">Daftar pustaka dibuat otomatis dari sitasi di dokumen.</p>
               )}
             </section>
-          </div>
+          </motion.div>
 
+          <AnimatePresence>
           {action && (
-            <div className="no-print sticky bottom-4 z-20 mx-auto w-[min(760px,calc(100%-2rem))] rounded-xl border border-border bg-surface p-3 shadow-2xl">
+            <motion.div {...sheetIn} key="action" className="pop no-print sticky bottom-4 z-20 mx-auto w-[min(760px,calc(100%-2rem))] p-3">
               <div className="mb-2 flex items-center gap-2">
                 <Sparkles className="size-4 text-accent" />
                 <span className="text-sm font-semibold">{action.label}</span>
@@ -636,8 +673,12 @@ export default function Workspace({ initial }: { initial: DocFull }) {
                 </button>
               </div>
               {action.loading && (
-                <div className="flex items-center gap-2 py-3 text-sm text-muted">
-                  <Loader2 className="size-4 animate-spin" /> Membaca pustaka…
+                <div className="space-y-2 py-2">
+                  <div className="flex items-center gap-2 text-sm text-muted">
+                    <Loader2 className="size-4 animate-spin text-accent" /> Membaca pustaka…
+                  </div>
+                  <div className="shimmer h-3 w-full rounded" />
+                  <div className="shimmer h-3 w-4/5 rounded" />
                 </div>
               )}
               {action.error && <div className="rounded-md bg-warn-soft p-2 text-xs text-warn">{action.error}</div>}
@@ -677,7 +718,7 @@ export default function Workspace({ initial }: { initial: DocFull }) {
                     </ul>
                   ) : (
                     <>
-                      <div className="rounded-md bg-surface-2 p-3 font-serif text-[0.95rem] leading-relaxed">
+                      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="rounded-lg bg-surface-2 p-3 font-serif text-[0.95rem] leading-relaxed">
                         {action.segments.map((s, i) => (
                           <span key={i}>
                             {s.text}
@@ -691,7 +732,7 @@ export default function Workspace({ initial }: { initial: DocFull }) {
                             )}
                           </span>
                         ))}
-                      </div>
+                      </motion.div>
                       <div className="mt-2 flex gap-2">
                         <button className="btn-primary" onClick={() => applyAction("replace")}>
                           Ganti teks terpilih
@@ -707,26 +748,30 @@ export default function Workspace({ initial }: { initial: DocFull }) {
                   )}
                 </div>
               )}
-            </div>
+            </motion.div>
           )}
+          </AnimatePresence>
         </main>
 
         {/* Right panel */}
         <aside className="no-print flex w-[380px] shrink-0 flex-col border-l border-border bg-surface">
-          <nav className="flex border-b border-border">
+          <nav className="flex gap-0.5 border-b border-border p-1.5">
             {tabs.map((t) => (
               <button
                 key={t.id}
-                className={`flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] ${tab === t.id ? "border-b-2 border-accent font-semibold text-accent" : "text-muted hover:text-text"}`}
+                className={`relative flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] transition-colors ${
+                  tab === t.id ? "font-semibold text-accent" : "text-muted hover:bg-surface-2 hover:text-text"
+                }`}
                 onClick={() => setTab(t.id)}
               >
-                {t.icon}
-                {t.label}
+                {tab === t.id && <motion.span layoutId="panel-tab" className="absolute inset-0 rounded-lg bg-accent-soft" transition={spring} />}
+                <span className="relative">{t.icon}</span>
+                <span className="relative">{t.label}</span>
               </button>
             ))}
           </nav>
           <div className="min-h-0 flex-1">
-            <div className={tab === "pustaka" ? "h-full" : "hidden"}>
+            <motion.div className={tab === "pustaka" ? "h-full" : "hidden"} initial={false} animate={tab === "pustaka" ? { opacity: 1, x: 0 } : { opacity: 0, x: 10 }} transition={{ duration: 0.25 }}>
               <LibraryPanel
                 papers={papers}
                 refresh={refreshPapers}
@@ -735,17 +780,17 @@ export default function Workspace({ initial }: { initial: DocFull }) {
                 selected={sectionSelected}
                 onSelectedChange={setSectionSelected}
               />
-            </div>
-            <div className={tab === "asisten" ? "h-full" : "hidden"}>
+            </motion.div>
+            <motion.div className={tab === "asisten" ? "h-full" : "hidden"} initial={false} animate={tab === "asisten" ? { opacity: 1, x: 0 } : { opacity: 0, x: 10 }} transition={{ duration: 0.25 }}>
               <ChatPanel storageKey={`sinthesis-chat:${initial.id}`} paperIds={scopeIds} scopeLabel={scopeLabel} onInsert={(s) => insertSegments(s, true)} />
-            </div>
-            <div className={tab === "cari" ? "h-full" : "hidden"}>
+            </motion.div>
+            <motion.div className={tab === "cari" ? "h-full" : "hidden"} initial={false} animate={tab === "cari" ? { opacity: 1, x: 0 } : { opacity: 0, x: 10 }} transition={{ duration: 0.25 }}>
               <DiscoverPanel onAdded={refreshPapers} onCite={(p) => insertCitation([p.id])} />
-            </div>
-            <div className={tab === "kemiripan" ? "h-full" : "hidden"}>
+            </motion.div>
+            <motion.div className={tab === "kemiripan" ? "h-full" : "hidden"} initial={false} animate={tab === "kemiripan" ? { opacity: 1, x: 0 } : { opacity: 0, x: 10 }} transition={{ duration: 0.25 }}>
               <PlagiarismPanel getText={getText} onReplace={replaceSentence} onFindSources={findSourcesFor} />
-            </div>
-            <div className={tab === "sitasi" ? "h-full" : "hidden"}>
+            </motion.div>
+            <motion.div className={tab === "sitasi" ? "h-full" : "hidden"} initial={false} animate={tab === "sitasi" ? { opacity: 1, x: 0 } : { opacity: 0, x: 10 }} transition={{ duration: 0.25 }}>
               <CitationPanel
                 style={style}
                 locale={locale}
@@ -756,15 +801,17 @@ export default function Workspace({ initial }: { initial: DocFull }) {
                   save(s);
                 }}
               />
-            </div>
+            </motion.div>
           </div>
         </aside>
       </div>
 
+      <AnimatePresence>
       {pop && (
-        <div className="no-print fixed inset-0 z-40" onClick={() => setPop(null)}>
-          <div
-            className="absolute w-96 rounded-lg border border-border bg-surface p-3 text-sm shadow-xl"
+        <div key="pop" className="no-print fixed inset-0 z-40" onClick={() => setPop(null)}>
+          <motion.div
+            {...popIn}
+            className="pop absolute w-96 origin-top-left p-3 text-sm"
             style={{ left: Math.min(pop.rect.left, window.innerWidth - 400), top: pop.rect.bottom + 6 }}
             onClick={(e) => e.stopPropagation()}
           >
@@ -780,7 +827,7 @@ export default function Workspace({ initial }: { initial: DocFull }) {
                   {refs.map((r) => (
                     <button
                       key={r.chunkId}
-                      className="mt-1.5 block w-full rounded-md bg-surface-2 p-2 text-left text-xs hover:outline hover:outline-1 hover:outline-cite"
+                      className="mt-1.5 block w-full rounded-lg border border-transparent bg-surface-2 p-2 text-left text-xs transition-colors hover:border-accent/40 hover:bg-accent-soft"
                       onClick={() => {
                         openSource({ paperId: r.paperId, chunkId: r.chunkId, citedText: r.citedText });
                         setPop(null);
@@ -810,9 +857,10 @@ export default function Workspace({ initial }: { initial: DocFull }) {
                 Hapus sitasi
               </button>
             </div>
-          </div>
+          </motion.div>
         </div>
       )}
+      </AnimatePresence>
       <SourceViewer />
     </div>
   );

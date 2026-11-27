@@ -23,6 +23,7 @@
     "@tiptap/starter-kit": "^3.35.0",
     "lucide-react": "^1.81.0",
     "marked": "^18.3.0",
+    "motion": "^14.14.0",
     "nanoid": "^6.0.2",
     "next": "16.4.6",
     "pdf-lib": "^1.17.1",

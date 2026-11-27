@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink, FileText, X, ZoomIn, ZoomOut } from "lucide-react";
 import { api, locLabel } from "@/lib/client";
 import type { Chunk, Paper } from "@/lib/types";
+import { AnimatePresence, motion, spring } from "./motion";
 
 type Open = { paperId: string; chunkId?: string; citedText?: string };
 
@@ -126,15 +127,31 @@ export default function SourceViewer() {
     };
   }, [page, scale, numPages, chunk]);
 
-  if (!open) return null;
   const close = () => {
     setOpen(null);
     setPaper(null);
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex bg-black/40 no-print" onClick={close}>
-      <div className="ml-auto flex h-full w-full max-w-5xl flex-col bg-surface shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    <AnimatePresence>
+    {open && (
+    <motion.div
+      key="viewer"
+      className="fixed inset-0 z-50 flex bg-[#101828]/40 backdrop-blur-[2px] no-print"
+      onClick={close}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
+    >
+      <motion.div
+        className="ml-auto flex h-full w-full max-w-5xl flex-col bg-surface shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+        initial={{ x: "6%", opacity: 0.4 }}
+        animate={{ x: 0, opacity: 1 }}
+        exit={{ x: "8%", opacity: 0 }}
+        transition={spring}
+      >
         <div className="flex items-start gap-3 border-b border-border px-4 py-3">
           <FileText className="mt-0.5 size-5 shrink-0 text-accent" />
           <div className="min-w-0 flex-1">
@@ -258,7 +275,9 @@ export default function SourceViewer() {
             </div>
           </>
         )}
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
+    )}
+    </AnimatePresence>
   );
 }
