@@ -13,7 +13,7 @@ const NAV = [
   { href: "/terjemah", label: "Terjemah", icon: Languages },
 ];
 
-/** Event the home page listens for to focus its "new document" composer. */
+/** Event the home page listens for to open its "new document" dialog. */
 export const NEW_DOC_EVENT = "sinthesis:new-doc";
 
 /**

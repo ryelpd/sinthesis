@@ -8,6 +8,7 @@ import {
   BookMarked,
   Check,
   FileCheck2,
+  FilePlus2,
   FileText,
   GraduationCap,
   Languages,
@@ -21,18 +22,18 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
-import { AnimatePresence, AnimatedNumber, FadeIn, Stagger, StaggerItem, ease, motion, spring } from "@/components/motion";
+import { AnimatePresence, AnimatedNumber, FadeIn, Modal, Stagger, StaggerItem, ease, motion, spring } from "@/components/motion";
 import { NEW_DOC_EVENT } from "@/components/Sidebar";
 import { api } from "@/lib/client";
 import { readRecord, statusOf, type CheckRecord } from "@/lib/checks";
 import type { DocMeta, Paper } from "@/lib/types";
 
 const KINDS = [
-  { id: "skripsi", label: "Skripsi", hint: "BAB I–V", icon: GraduationCap },
-  { id: "tesis", label: "Tesis", hint: "Kajian & kebaruan", icon: ScrollText },
-  { id: "review", label: "Tinjauan Literatur", hint: "Tematik", icon: Library },
-  { id: "artikel", label: "Artikel Jurnal", hint: "IMRaD", icon: FileText },
-  { id: "kosong", label: "Kosong", hint: "Bebas", icon: FileText },
+  { id: "skripsi", label: "Skripsi", tag: "S1", desc: "BAB I–V: Pendahuluan, Tinjauan Pustaka, Metode, Hasil & Pembahasan, Kesimpulan", icon: GraduationCap },
+  { id: "tesis", label: "Tesis", tag: "S2", desc: "Kajian pustaka sistematis, celah penelitian, kebaruan, implikasi teoretis", icon: ScrollText },
+  { id: "review", label: "Tinjauan Literatur", desc: "Struktur tematik untuk literature review mandiri", icon: Library },
+  { id: "artikel", label: "Artikel Jurnal", desc: "IMRaD: Abstrak, Pendahuluan, Metode, Hasil, Pembahasan", icon: FileText },
+  { id: "kosong", label: "Kosong", desc: "Mulai dari halaman kosong tanpa struktur bab", icon: FilePlus2 },
 ];
 const kindOf = (id: string) => KINDS.find((k) => k.id === id) ?? KINDS[4];
 
@@ -68,20 +69,26 @@ export default function Home() {
   const [title, setTitle] = useState("");
   const [kind, setKind] = useState("skripsi");
   const [busy, setBusy] = useState(false);
+  const [picking, setPicking] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [hello, setHello] = useState("Selamat datang");
   const titleRef = useRef<HTMLInputElement>(null);
 
-  // The rail's "+" button (or a link to /#mulai) focuses the quick-start composer.
+  // The rail's "+" button (or a link to /#mulai) opens the "new document" dialog.
   useEffect(() => {
-    const focus = () => {
-      titleRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
-      titleRef.current?.focus({ preventScroll: true });
+    const open = () => {
+      if (window.location.hash === "#mulai") history.replaceState(null, "", window.location.pathname);
+      setPicking(true);
     };
-    if (window.location.hash === "#mulai") focus();
-    window.addEventListener(NEW_DOC_EVENT, focus);
-    return () => window.removeEventListener(NEW_DOC_EVENT, focus);
+    const onHash = () => window.location.hash === "#mulai" && open();
+    onHash();
+    window.addEventListener("hashchange", onHash);
+    window.addEventListener(NEW_DOC_EVENT, open);
+    return () => {
+      window.removeEventListener("hashchange", onHash);
+      window.removeEventListener(NEW_DOC_EVENT, open);
+    };
   }, []);
 
   const load = () =>
@@ -166,28 +173,12 @@ export default function Home() {
                   placeholder="Judul penelitian Anda, mis. Pengaruh Pembelajaran Daring terhadap Motivasi Belajar"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  onKeyDown={(e) => e.key === "Enter" && !busy && create()}
+                  onKeyDown={(e) => e.key === "Enter" && setPicking(true)}
                 />
-                <motion.button className="btn-primary rounded-xl px-4 py-2.5" whileTap={{ scale: 0.96 }} disabled={busy} onClick={create}>
-                  {busy ? <Loader2 className="size-4 animate-spin" /> : <ArrowRight className="size-4" />}
+                <motion.button className="btn-primary rounded-xl px-4 py-2.5" whileTap={{ scale: 0.96 }} onClick={() => setPicking(true)}>
+                  <ArrowRight className="size-4" />
                   <span className="hidden sm:inline">Mulai menulis</span>
                 </motion.button>
-              </div>
-              <div className="mt-2 flex flex-wrap gap-1 border-t border-border px-1 pt-2">
-                {KINDS.map((k) => (
-                  <button
-                    key={k.id}
-                    onClick={() => setKind(k.id)}
-                    className={`relative inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs transition-colors ${
-                      kind === k.id ? "font-medium text-accent" : "text-muted hover:text-text"
-                    }`}
-                  >
-                    {kind === k.id && <motion.span layoutId="hero-kind" className="absolute inset-0 rounded-lg bg-accent-soft" transition={spring} />}
-                    <k.icon className="relative size-3.5" />
-                    <span className="relative">{k.label}</span>
-                    <span className="relative hidden text-[10px] opacity-60 md:inline">{k.hint}</span>
-                  </button>
-                ))}
               </div>
             </FadeIn>
           </div>
@@ -334,6 +325,76 @@ export default function Home() {
           </aside>
         </div>
       </main>
+
+      {/* ---------------- New document dialog ---------------- */}
+      <Modal open={picking} onClose={() => !busy && setPicking(false)} className="pop w-full max-w-xl p-6">
+        <div className="mb-1 flex items-center gap-2">
+          <span className="flex size-8 items-center justify-center rounded-lg bg-accent-soft text-accent">
+            <FilePlus2 className="size-4" />
+          </span>
+          <h2 className="text-xl font-medium tracking-tight">Dokumen baru</h2>
+        </div>
+        <p className="mb-4 text-sm text-muted">Pilih templat; Anda bisa mengubah struktur kapan saja.</p>
+        <input
+          autoFocus
+          className="input mb-4 py-2"
+          placeholder="Judul, mis. Pengaruh Pembelajaran Daring terhadap Motivasi Belajar Siswa SMA"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && !busy && create()}
+        />
+        <div role="radiogroup" aria-label="Jenis dokumen" className="grid gap-2 sm:grid-cols-2">
+          {KINDS.map((k, i) => (
+            <motion.button
+              key={k.id}
+              role="radio"
+              aria-checked={kind === k.id}
+              onClick={() => setKind(k.id)}
+              onDoubleClick={() => !busy && create()}
+              className={`relative flex gap-3 rounded-xl border p-3 text-left transition-colors ${
+                kind === k.id ? "border-accent" : "border-border hover:bg-surface-2"
+              } ${k.id === "kosong" ? "sm:col-span-2" : ""}`}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.04 * i, duration: 0.25, ease }}
+            >
+              {kind === k.id && <motion.span layoutId="kind-pick" className="absolute inset-0 rounded-[11px] bg-accent-soft" transition={spring} />}
+              <span
+                className={`relative flex size-8 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                  kind === k.id ? "bg-accent text-white" : "bg-surface-2 text-text-2"
+                }`}
+              >
+                <k.icon className="size-4" />
+              </span>
+              <span className="relative min-w-0">
+                <span className="flex items-center gap-1.5 text-sm font-medium">
+                  {k.label}
+                  {k.tag && <span className="rounded bg-surface px-1.5 py-px text-[10px] font-medium text-muted ring-1 ring-border">{k.tag}</span>}
+                </span>
+                <span className="mt-0.5 block text-xs leading-relaxed text-muted">{k.desc}</span>
+              </span>
+              {kind === k.id && (
+                <motion.span
+                  className="absolute right-2.5 top-2.5 flex size-4 items-center justify-center rounded-full bg-accent text-white"
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={spring}
+                >
+                  <Check className="size-3" strokeWidth={3} />
+                </motion.span>
+              )}
+            </motion.button>
+          ))}
+        </div>
+        <div className="mt-5 flex justify-end gap-2">
+          <button className="btn" disabled={busy} onClick={() => setPicking(false)}>
+            Batal
+          </button>
+          <motion.button className="btn-primary" whileTap={{ scale: 0.96 }} disabled={busy} onClick={create}>
+            {busy ? <Loader2 className="size-4 animate-spin" /> : <ArrowRight className="size-4" />} Buat dokumen
+          </motion.button>
+        </div>
+      </Modal>
     </div>
   );
 }
