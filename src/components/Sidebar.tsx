@@ -49,7 +49,7 @@ function Sidebar({ path }: { path: string }) {
       >
         <Link href="/" aria-label="Sinthesis — beranda" className="mb-2">
           <motion.span
-            className="flex size-10 items-center justify-center rounded-[14px] bg-white text-accent shadow-[0_0_0_4px_rgba(255,255,255,0.08)]"
+            className="flex size-10 items-center justify-center rounded-[14px] bg-accent text-white shadow-[0_4px_12px_-4px_rgba(50,61,214,0.55)]"
             whileHover={{ rotate: -8, scale: 1.06 }}
             transition={spring}
           >
@@ -66,13 +66,13 @@ function Sidebar({ path }: { path: string }) {
                 aria-label={n.label}
                 aria-current={active ? "page" : undefined}
                 className={`relative flex size-11 items-center justify-center rounded-[16px] transition-colors ${
-                  active ? "text-white" : "text-[#98a1ae] hover:bg-white/[0.08] hover:text-white"
+                  active ? "text-accent" : "text-muted hover:bg-surface-2 hover:text-text"
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="rail-active"
-                    className="absolute inset-0 rounded-[16px] bg-accent shadow-[0_6px_16px_-4px_rgba(50,61,214,0.7)]"
+                    className="absolute inset-0 rounded-[16px] bg-accent-soft"
                     transition={spring}
                   />
                 )}
@@ -84,12 +84,12 @@ function Sidebar({ path }: { path: string }) {
           );
         })}
 
-        <span className="my-1 h-px w-7 bg-white/10" />
+        <span className="my-1 h-px w-7 bg-border" />
         <RailItem label="Dokumen baru">
           <motion.button
             onClick={newDoc}
             aria-label="Dokumen baru"
-            className="flex size-11 items-center justify-center rounded-[16px] text-[#98a1ae] transition-colors hover:bg-white/[0.08] hover:text-white"
+            className="flex size-11 items-center justify-center rounded-[16px] border border-dashed border-border-strong text-muted transition-colors hover:border-accent hover:bg-accent-soft hover:text-accent"
             whileHover={{ rotate: 90 }}
             whileTap={{ scale: 0.9 }}
             transition={spring}

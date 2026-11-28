@@ -289,11 +289,12 @@ h1, h2, h3 { letter-spacing: -0.015em; }
 }
 
 /* ---------- Left navigation rail ---------- */
-:root { --rail: #101828; }
-@media (prefers-color-scheme: dark) { :root { --rail: #05070d; } }
+/* Clean white rail (jenni-style). drop-shadow (not box-shadow) so the hairline
+   outline also follows the concave fillets drawn by ::before/::after. */
 .rail {
+  --rail: var(--surface);
   background: var(--rail);
-  box-shadow: 6px 0 24px -12px rgba(16, 24, 40, 0.35);
+  filter: drop-shadow(0 0 0.5px rgba(16, 24, 40, 0.22)) drop-shadow(4px 0 14px rgba(16, 24, 40, 0.06));
 }
 /* Concave fillets where the rail meets the screen edge (top and bottom). */
 .rail::before,
