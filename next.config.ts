@@ -1,9 +1,9 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Sinthesis is a fully dynamic, local-first app (SQLite + uploaded PDFs),
+  // so prerendering/Cache Components bring no benefit here.
+  serverExternalPackages: ["pdfjs-dist", "citeproc", "@citation-js/core", "@citation-js/plugin-bibtex", "@citation-js/plugin-ris", "@citation-js/plugin-csl"],
   turbopack: {
     rules: {
       "*.css": {
