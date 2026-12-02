@@ -70,6 +70,7 @@ export default function Home() {
   const [kind, setKind] = useState("skripsi");
   const [busy, setBusy] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [columns, setColumns] = useState<1 | 2>(2);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
   const [hello, setHello] = useState("Selamat datang");
@@ -105,7 +106,7 @@ export default function Home() {
 
   async function create() {
     setBusy(true);
-    const { id } = await api<{ id: string }>("/api/docs", { json: { title, kind } });
+    const { id } = await api<{ id: string }>("/api/docs", { json: { title, kind, columns: kind === "artikel" ? columns : 1 } });
     router.push(`/doc/${id}`);
   }
 
@@ -386,6 +387,23 @@ export default function Home() {
             </motion.button>
           ))}
         </div>
+        <AnimatePresence initial={false}>
+          {kind === "artikel" && (
+            <motion.div
+              key="layout"
+              className="overflow-hidden"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.25, ease }}
+            >
+              <div className="pt-4">
+                <div className="eyebrow mb-2">Format jurnal</div>
+                <ColumnPicker value={columns} onChange={setColumns} />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
         <div className="mt-5 flex justify-end gap-2">
           <button className="btn" disabled={busy} onClick={() => setPicking(false)}>
             Batal
@@ -540,5 +558,57 @@ function CitationDemo() {
         )}
       </AnimatePresence>
     </FadeIn>
+  );
+}
+
+const LAYOUTS: { value: 1 | 2; label: string; desc: string }[] = [
+  { value: 1, label: "1 kolom", desc: "Satu kolom penuh, cocok untuk naskah submit" },
+  { value: 2, label: "2 kolom", desc: "Abstrak selebar halaman, isi dua kolom seperti terbitan" },
+];
+
+/** 1- vs 2-column journal layout choice, each with a miniature page preview. */
+function ColumnPicker({ value, onChange }: { value: 1 | 2; onChange: (v: 1 | 2) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Format jurnal" className="grid grid-cols-2 gap-2">
+      {LAYOUTS.map((l) => {
+        const on = value === l.value;
+        return (
+          <button
+            key={l.value}
+            role="radio"
+            aria-checked={on}
+            onClick={() => onChange(l.value)}
+            className={`relative flex items-center gap-3 rounded-xl border p-2.5 text-left transition-colors ${on ? "border-accent" : "border-border hover:bg-surface-2"}`}
+          >
+            {on && <motion.span layoutId="layout-pick" className="absolute inset-0 rounded-[11px] bg-accent-soft" transition={spring} />}
+            <PageThumb columns={l.value} active={on} />
+            <span className="relative min-w-0">
+              <span className="block text-sm font-medium">{l.label}</span>
+              <span className="mt-0.5 block text-[11px] leading-snug text-muted">{l.desc}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function PageThumb({ columns, active }: { columns: 1 | 2; active: boolean }) {
+  const line = active ? "bg-accent/45" : "bg-border-strong";
+  const lines = (n: number, key: string) =>
+    Array.from({ length: n }, (_, i) => <span key={`${key}${i}`} className={`block h-[2px] rounded-full ${line}`} style={{ width: i === n - 1 ? "65%" : "100%" }} />);
+  return (
+    <span className={`relative flex h-[52px] w-[40px] shrink-0 flex-col gap-[3px] rounded-[4px] border bg-surface p-[5px] transition-colors ${active ? "border-accent/50" : "border-border"}`}>
+      <span className={`mx-auto mb-[2px] block h-[3px] w-3/4 rounded-full ${active ? "bg-accent" : "bg-muted/60"}`} />
+      {lines(2, "a")}
+      {columns === 1 ? (
+        <span className="mt-[2px] flex flex-col gap-[3px]">{lines(5, "b")}</span>
+      ) : (
+        <span className="mt-[2px] grid grid-cols-2 gap-x-[3px]">
+          <span className="flex flex-col gap-[3px]">{lines(5, "l")}</span>
+          <span className="flex flex-col gap-[3px]">{lines(5, "r")}</span>
+        </span>
+      )}
+    </span>
   );
 }

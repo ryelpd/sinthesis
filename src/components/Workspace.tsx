@@ -28,6 +28,8 @@ import {
   Sparkles,
   Undo2,
   X,
+  Columns2,
+  RectangleVertical,
 } from "lucide-react";
 import { Citation, Ghost, SectionHeading, headings, leafText, sectionAt, segmentsToContent, type CitationAttrs, type SectionInfo } from "./editor/extensions";
 import LibraryPanel from "./panels/LibraryPanel";
@@ -111,6 +113,8 @@ export default function Workspace({ initial }: { initial: DocFull }) {
   const [action, setAction] = useState<Action | null>(null);
   const [pop, setPop] = useState<{ attrs: CitationAttrs; pos: number; rect: DOMRect } | null>(null);
   const [words, setWords] = useState(initial.words);
+  const [columns, setColumns] = useState<1 | 2>(initial.columns ?? 1);
+  const isJournal = initial.kind === "artikel";
 
   const editorRef = useRef<Editor | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -466,9 +470,24 @@ export default function Workspace({ initial }: { initial: DocFull }) {
     const body = ed.getHTML();
     const bib = biblio.entries.length ? `<h1>DAFTAR PUSTAKA</h1>${biblio.entries.map((b) => `<div style="margin-left:2em;text-indent:-2em;margin-bottom:8pt">${b}</div>`).join("")}` : "";
     const notes = biblio.isNote && biblio.notes.length ? `<h2>Catatan</h2><ol>${biblio.notes.map((n) => `<li>${n}</li>`).join("")}</ol>` : "";
-    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${title}</title>
+    const head = `<p style="text-align:center;text-indent:0;font-size:14pt"><b>${title}</b></p>`;
+    let html: string;
+    if (columns === 2) {
+      // Word section trick: section 1 (title + abstract) in one column, section 2 (body from the
+      // second chapter heading, plus references) in two columns via mso-columns.
+      const first = body.indexOf("<h1");
+      const split = first < 0 ? -1 : body.indexOf("<h1", first + 3);
+      const top = split < 0 ? body : body.slice(0, split);
+      const rest = split < 0 ? "" : body.slice(split);
+      html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${title}</title>
+<style>@page Section1{size:21cm 29.7cm;margin:2.5cm 2cm}@page Section2{size:21cm 29.7cm;margin:2.5cm 2cm;mso-columns:2 even 1cm}div.Section1{page:Section1}div.Section2{page:Section2;column-count:2;column-gap:1cm}
+body{font-family:'Times New Roman';font-size:10pt;line-height:1.15}h1{font-size:11pt;margin:12pt 0 6pt}h2{font-size:10pt}p{text-align:justify;text-indent:0.75cm;margin:0 0 6pt}.Section1 p{margin-left:1cm;margin-right:1cm;text-indent:0;font-style:italic}.Section1 h1{text-align:center}.cite-node{color:inherit;background:none}</style></head>
+<body><div class=Section1>${head}${top}</div><br clear=all style="page-break-before:auto;mso-break-type:section-break"><div class=Section2>${rest}${notes}${bib}</div></body></html>`;
+    } else {
+      html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${title}</title>
 <style>body{font-family:'Times New Roman';font-size:12pt;line-height:2}h1{text-align:center;font-size:14pt}h2{font-size:12pt}p{text-align:justify;text-indent:1.25cm}.cite-node{color:inherit;background:none}</style></head>
-<body><p style="text-align:center;text-indent:0;font-size:14pt"><b>${title}</b></p>${body}${notes}${bib}</body></html>`;
+<body>${head}${body}${notes}${bib}</body></html>`;
+    }
     const blob = new Blob(["﻿", html], { type: "application/msword" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
@@ -591,6 +610,33 @@ export default function Workspace({ initial }: { initial: DocFull }) {
               <ListOrdered className="size-4" />
             </button>
             <span className="mx-1 h-5 w-px bg-border" />
+            {isJournal && (
+              <>
+                <div role="radiogroup" aria-label="Format jurnal" className="flex items-center rounded-lg bg-surface-2 p-0.5" title="Format jurnal">
+                  {([
+                    [1, "1 kolom", RectangleVertical],
+                    [2, "2 kolom", Columns2],
+                  ] as const).map(([v, label, Icon]) => (
+                    <button
+                      key={v}
+                      role="radio"
+                      aria-checked={columns === v}
+                      onClick={() => {
+                        if (columns === v) return;
+                        setColumns(v);
+                        save({ columns: v });
+                      }}
+                      className={`relative inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors ${columns === v ? "font-medium text-accent" : "text-muted hover:text-text"}`}
+                    >
+                      {columns === v && <motion.span layoutId="doc-cols" className="absolute inset-0 rounded-md bg-surface shadow-sm" transition={spring} />}
+                      <Icon className="relative size-3.5" />
+                      <span className="relative">{label}</span>
+                    </button>
+                  ))}
+                </div>
+                <span className="mx-1 h-5 w-px bg-border" />
+              </>
+            )}
             <motion.button
               className="inline-flex items-center gap-1.5 rounded-lg bg-accent-soft px-2.5 py-1 text-sm font-medium text-accent transition-colors hover:bg-accent hover:text-accent-ink"
               onClick={() => requestSuggestion(true)}
@@ -612,7 +658,7 @@ export default function Workspace({ initial }: { initial: DocFull }) {
           </div>
 
           <motion.div
-            className="print-page card mx-auto my-6 max-w-[820px] px-6 py-10 md:px-12 xl:px-[72px]"
+            className={`print-page card mx-auto my-6 px-6 py-10 md:px-12 ${columns === 2 ? "doc-cols-2 max-w-[900px]" : "max-w-[820px] xl:px-[72px]"}`}
             initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
@@ -650,7 +696,7 @@ export default function Workspace({ initial }: { initial: DocFull }) {
             <section className="mt-10 border-t border-border pt-6">
               <h1 className="mb-4 text-center font-sans text-[1.3rem] font-bold">DAFTAR PUSTAKA</h1>
               {biblio.entries.length ? (
-                <div className="font-serif">
+                <div className="bib-list font-serif">
                   {biblio.entries.map((b, i) => (
                     <div key={i} className="bib-entry" dangerouslySetInnerHTML={{ __html: b }} />
                   ))}

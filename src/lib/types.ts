@@ -68,6 +68,8 @@ export type DocMeta = {
   kind: string;
   style: string;
   locale: string;
+  /** Page layout: 1 column, or 2-column journal format (abstract full width, body in two columns). */
+  columns: 1 | 2;
   updatedAt: number;
   words: number;
   excerpt?: string; // first body paragraph, only in list responses

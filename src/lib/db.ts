@@ -8,12 +8,14 @@ export const DATA_DIR = path.join(process.cwd(), "data");
 export const PDF_DIR = path.join(DATA_DIR, "pdfs");
 
 const g = globalThis as unknown as { __sinthesisDb?: DatabaseSync; __sinthesisSchema?: number };
-const SCHEMA = 2;
+const SCHEMA = 3;
 
 /** Additive migrations; safe to run repeatedly (also after hot reloads in dev). */
 function migrate(db: DatabaseSync) {
   const cols = (db.prepare(`PRAGMA table_info(chunks)`).all() as { name: string }[]).map((c) => c.name);
   if (!cols.includes("loc")) db.exec(`ALTER TABLE chunks ADD COLUMN loc TEXT`);
+  const docCols = (db.prepare(`PRAGMA table_info(documents)`).all() as { name: string }[]).map((c) => c.name);
+  if (docCols.length && !docCols.includes("columns")) db.exec(`ALTER TABLE documents ADD COLUMN columns INTEGER NOT NULL DEFAULT 1`);
   g.__sinthesisSchema = SCHEMA;
 }
 
@@ -68,6 +70,7 @@ function open(): DatabaseSync {
       locale TEXT NOT NULL DEFAULT 'id-ID',
       section_sources TEXT NOT NULL DEFAULT '{}',
       words INTEGER NOT NULL DEFAULT 0,
+      columns INTEGER NOT NULL DEFAULT 1,
       updated_at INTEGER NOT NULL
     );
   `);
@@ -275,13 +278,14 @@ function rowToDocMeta(r: Row): DocMeta {
     kind: r.kind as string,
     style: r.style as string,
     locale: r.locale as string,
+    columns: r.columns === 2 ? 2 : 1,
     updatedAt: r.updated_at as number,
     words: r.words as number,
   };
 }
 
 export function listDocs(): DocMeta[] {
-  return (db().prepare(`SELECT id,title,kind,style,locale,updated_at,words,content FROM documents ORDER BY updated_at DESC`).all() as Row[]).map((r) => {
+  return (db().prepare(`SELECT id,title,kind,style,locale,columns,updated_at,words,content FROM documents ORDER BY updated_at DESC`).all() as Row[]).map((r) => {
     const { excerpt, citations } = summarize(r.content as string);
     return { ...rowToDocMeta(r), excerpt, citations };
   });
@@ -317,15 +321,15 @@ export function getDoc(id: string): DocFull | null {
   };
 }
 
-export function createDoc(d: { id: string; title: string; kind: string; content: unknown; style?: string; locale?: string }) {
+export function createDoc(d: { id: string; title: string; kind: string; content: unknown; style?: string; locale?: string; columns?: 1 | 2 }) {
   db()
-    .prepare(`INSERT INTO documents (id,title,kind,content,style,locale,updated_at) VALUES (?,?,?,?,?,?,?)`)
-    .run(d.id, d.title, d.kind, JSON.stringify(d.content), d.style ?? "apa", d.locale ?? "id-ID", Date.now());
+    .prepare(`INSERT INTO documents (id,title,kind,content,style,locale,columns,updated_at) VALUES (?,?,?,?,?,?,?,?)`)
+    .run(d.id, d.title, d.kind, JSON.stringify(d.content), d.style ?? "apa", d.locale ?? "id-ID", d.columns ?? 1, Date.now());
 }
 
 export function updateDoc(
   id: string,
-  patch: Partial<{ title: string; content: unknown; style: string; locale: string; sectionSources: Record<string, string[]>; words: number }>,
+  patch: Partial<{ title: string; content: unknown; style: string; locale: string; sectionSources: Record<string, string[]>; words: number; columns: 1 | 2 }>,
 ) {
   const sets: string[] = [];
   const vals: (string | number)[] = [];
@@ -335,6 +339,10 @@ export function updateDoc(
   if (patch.locale !== undefined) (sets.push("locale=?"), vals.push(patch.locale));
   if (patch.sectionSources !== undefined) (sets.push("section_sources=?"), vals.push(JSON.stringify(patch.sectionSources)));
   if (patch.words !== undefined) (sets.push("words=?"), vals.push(patch.words));
+  if (patch.columns !== undefined) {
+    sets.push("columns=?");
+    vals.push(patch.columns === 2 ? 2 : 1);
+  }
   sets.push("updated_at=?");
   vals.push(Date.now());
   db().prepare(`UPDATE documents SET ${sets.join(",")} WHERE id=?`).run(...vals, id);

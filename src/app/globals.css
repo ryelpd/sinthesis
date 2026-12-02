@@ -207,6 +207,35 @@ h1, h2, h3 { letter-spacing: -0.015em; }
 }
 .sinthesis-editor .ProseMirror > h1:first-child { margin-top: 0.5em; }
 
+/* ---------- 2-column journal layout ----------
+   The first section (abstract) spans the page; from the second chapter heading on,
+   the body flows in two balanced columns, like a printed journal article. */
+.doc-cols-2 .sinthesis-editor .ProseMirror {
+  column-count: 2;
+  column-gap: 2rem;
+  column-rule: 1px solid var(--border);
+  font-size: 0.97rem;
+  line-height: 1.7;
+}
+.doc-cols-2 .sinthesis-editor .ProseMirror > :not(h1:nth-of-type(2), h1:nth-of-type(2) ~ *) { column-span: all; }
+.doc-cols-2 .sinthesis-editor .ProseMirror > p:not(h1:nth-of-type(2) ~ p) {
+  margin-inline: 2.5rem;
+  margin-bottom: 1.4em;
+  font-size: 0.93rem;
+  font-style: italic;
+}
+.doc-cols-2 .sinthesis-editor .ProseMirror h1:nth-of-type(2),
+.doc-cols-2 .sinthesis-editor .ProseMirror h1:nth-of-type(2) ~ h1 {
+  font-size: 1.02rem;
+  text-align: left;
+  margin: 1.3em 0 0.5em;
+  break-after: avoid;
+}
+.doc-cols-2 .sinthesis-editor .ProseMirror h1:nth-of-type(2) { margin-top: 0.3em; }
+.doc-cols-2 .sinthesis-editor .ProseMirror h2 { font-size: 0.97rem; break-after: avoid; }
+.doc-cols-2 .bib-list { column-count: 2; column-gap: 2rem; font-size: 0.88rem; }
+.doc-cols-2 .bib-entry { break-inside: avoid; }
+
 .cite-node {
   color: var(--cite);
   background: var(--cite-soft);
