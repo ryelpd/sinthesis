@@ -27,37 +27,10 @@
   --hl: rgba(254, 240, 138, 0.7);
   --shadow-card: 0 1px 12px 2px rgba(10, 0, 31, 0.05);
   --shadow-pop: 0 12px 24px -8px rgba(16, 24, 40, 0.12), 0 0 0 1px rgba(16, 24, 40, 0.05);
+  /* Always the clean light jenni.ai look, even when the OS is in dark mode. */
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0b0e17;
-    --surface: #121624;
-    --surface-2: #1b2133;
-    --border: #262d42;
-    --border-strong: #343c55;
-    --text: #f3f4f6;
-    --text-2: #d1d5dc;
-    --muted: #98a1ae;
-    --accent: #6a73f0;
-    --accent-hover: #828aff;
-    --accent-soft: #1d2246;
-    --accent-ring: rgba(106, 115, 240, 0.3);
-    --accent-ink: #ffffff;
-    --success: #4cc59a;
-    --success-soft: #12291f;
-    --warn: #f0a44b;
-    --warn-soft: #33240f;
-    --danger: #f97066;
-    --danger-soft: #3a1714;
-    --cite: #9aa1ff;
-    --cite-soft: #1d2246;
-    --ghost: #6b7385;
-    --hl: rgba(234, 179, 8, 0.32);
-    --shadow-card: 0 1px 12px 2px rgba(0, 0, 0, 0.35);
-    --shadow-pop: 0 12px 28px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.06);
-  }
-}
 
 @theme inline {
   --color-bg: var(--bg);
